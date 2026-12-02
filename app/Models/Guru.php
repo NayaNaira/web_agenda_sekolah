@@ -1,0 +1,19 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class Guru extends Model
+{
+    protected $table = 'guru';
+    protected $primaryKey = 'id_guru';
+    protected $fillable = ['id_pengguna', 'nip', 'nama_guru', 'status_aktif'];
+    protected $casts = ['status_aktif' => 'boolean'];
+
+    public function pengguna(): BelongsTo
+    {
+        return $this->belongsTo(Pengguna::class, 'id_pengguna', 'id_pengguna');
+    }
+}

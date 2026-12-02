@@ -1,0 +1,36 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+
+class Pengguna extends Authenticatable
+{
+    protected $table = 'pengguna';
+    protected $primaryKey = 'id_pengguna';
+
+    protected $fillable = ['nama_lengkap', 'username', 'email', 'password', 'status_aktif'];
+    protected $hidden = ['password', 'remember_token'];
+
+    protected $casts = [
+        'password' => 'hashed',
+        'status_aktif' => 'boolean',
+        'email_verified_at' => 'datetime',
+    ];
+
+    public function peran(): BelongsToMany
+    {
+        return $this->belongsToMany(Peran::class, 'pengguna_peran', 'id_pengguna', 'id_peran');
+    }
+
+    public function hasRole(string ...$names): bool
+    {
+        return $this->peran->pluck('nama_peran')->intersect($names)->isNotEmpty();
+    }
+
+    public function isSuperAdmin(): bool
+    {
+        return $this->hasRole('Super Admin');
+    }
+}
