@@ -10,21 +10,23 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-[#F6F8FC] text-slate-800 antialiased">
-    <div class="min-h-screen flex items-start">
-        {{-- Overlay Mobile Sidebar --}}
-        <div
-            id="mobileSidebarOverlay"
-            onclick="toggleMobileSidebar()"
-            class="fixed inset-0 z-30 bg-slate-900/40 hidden lg:hidden"
-        ></div>
 
-        {{-- ==================== SIDEBAR KETUA KELAS (DIAM / STICKY) ==================== --}}
+    {{-- Overlay Sidebar Mobile --}}
+    <div
+        id="mobileSidebarOverlay"
+        onclick="toggleMobileSidebar()"
+        class="fixed inset-0 z-30 bg-slate-900/40 backdrop-blur-2xs hidden lg:hidden"
+    ></div>
+
+    <div class="min-h-screen flex">
+        {{-- ==================== SIDEBAR KETUA KELAS ==================== --}}
         <aside
-            id="ketuaSidebar"
-            class="fixed lg:sticky top-0 left-0 z-40 h-screen w-[240px] shrink-0 overflow-y-auto bg-white border-r border-slate-200/70 flex flex-col justify-between transition-transform duration-200 -translate-x-full lg:translate-x-0"
+            id="sidebarNav"
+            aria-label="Navigasi utama Ketua Kelas"
+            class="fixed lg:sticky top-0 left-0 z-40 h-screen w-[240px] shrink-0 bg-white border-r border-slate-200/70 flex flex-col justify-between overflow-y-auto -translate-x-full lg:translate-x-0 transition-transform duration-200"
         >
             <div>
-                 {{-- Brand Logo --}}
+                {{-- Brand Logo --}}
                 <div class="px-5 pt-6 pb-5 border-b border-slate-100">
                     <a href="{{ url('/ketua_kelas') }}" class="flex items-center gap-2.5">
                         <span class="w-8 h-8 rounded-xl bg-[#EDF4FC] text-[#0066FF] flex items-center justify-center shrink-0">
@@ -112,25 +114,29 @@
                         </a>
                     </nav>
                 </div>
-                
-            
-            {{-- Footer Sidebar --}}
-            <div class="p-4 space-y-3">
-                <div class="bg-[#F4F7FB] rounded-2xl p-3.5 flex items-center gap-3">
-                    <div class="w-7 h-7 rounded-full border-2 border-[#0066FF] text-[#0066FF] flex items-center justify-center shrink-0 text-xs font-extrabold">
-                        ?
-                    </div>
+            </div>
+
+            {{-- Footer Sidebar (Menempel di Bawah) --}}
+            <div class="p-3.5 space-y-2 mt-auto">
+                <div class="bg-[#F8FAFC] rounded-xl p-3 flex items-center gap-2.5">
+                    <span class="w-7 h-7 rounded-full bg-[#EDF4FC] text-[#0066FF] flex items-center justify-center shrink-0">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="10"/>
+                            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+                            <path d="M12 17h.01"/>
+                        </svg>
+                    </span>
                     <div>
-                        <p class="text-xs font-bold text-slate-800">Butuh bantuan?</p>
-                        <p class="text-[11px] text-slate-400">Hubungi admin sekolah</p>
+                        <p class="text-[11px] font-bold text-slate-700">Butuh bantuan?</p>
+                        <p class="text-[10px] text-slate-400">Hubungi admin sekolah</p>
                     </div>
                 </div>
 
                 <a
-                    href="{{ url('/login') }}"
-                    class="flex items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-slate-500 hover:text-red-600 transition"
+                    href="{{ url('/') }}"
+                    class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-500 hover:bg-slate-50 hover:text-slate-800 transition"
                 >
-                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
                         <polyline points="16 17 21 12 16 7"/>
                         <line x1="21" y1="12" x2="9" y2="12"/>
@@ -140,18 +146,18 @@
             </div>
         </aside>
 
-        {{-- ==================== AREA KONTEN KANAN ==================== --}}
-        <div class="flex-1 flex flex-col min-w-0 min-h-screen">
+        {{-- ==================== AREA KONTEN UTAMA ==================== --}}
+        <div class="flex-1 min-w-0 flex flex-col">
             {{-- Topbar --}}
-            <header class="bg-white border-b border-slate-200/70 px-4 sm:px-8 py-3.5 flex items-center justify-between gap-4">
+            <header class="sticky top-0 z-20 bg-white/95 backdrop-blur-xs border-b border-slate-200/70 px-4 sm:px-8 py-3.5 flex items-center justify-between gap-4">
                 <div class="flex items-center gap-3">
                     <button
                         type="button"
                         onclick="toggleMobileSidebar()"
-                        aria-label="Buka menu"
-                        class="lg:hidden p-2 rounded-xl text-slate-600 hover:bg-slate-100"
+                        aria-label="Buka menu navigasi"
+                        class="lg:hidden p-2 rounded-xl text-slate-600 hover:bg-slate-100 transition cursor-pointer"
                     >
-                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <line x1="3" y1="12" x2="21" y2="12"/>
                             <line x1="3" y1="6" x2="21" y2="6"/>
                             <line x1="3" y1="18" x2="21" y2="18"/>
@@ -160,42 +166,37 @@
 
                     <div>
                         <p class="text-[10px] font-bold tracking-wider text-slate-400 uppercase">SMK INOVASI MANDIRI</p>
-                        <p class="text-xs sm:text-sm font-bold text-slate-900 mt-0.5">
-                            Tahun ajaran 2026/2027 &middot; Semester Ganjil
-                        </p>
+                        <p class="text-xs sm:text-[13px] font-bold text-slate-800">Tahun ajaran 2026/2027 &middot; Semester Ganjil</p>
                     </div>
                 </div>
 
                 <div class="flex items-center gap-3 sm:gap-5">
                     <button
                         type="button"
-                        title="Notifikasi"
+                        aria-label="Notifikasi"
                         class="relative p-2 rounded-xl text-slate-500 hover:bg-slate-100 transition cursor-pointer"
                     >
-                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
-                            <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+                        <svg class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/>
+                            <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>
                         </svg>
-                        <span class="w-1.5 h-1.5 rounded-full bg-red-500 absolute top-2 right-2"></span>
+                        <span class="w-2 h-2 rounded-full bg-rose-500 absolute top-2 right-2"></span>
                     </button>
 
-                    <a
-                        href="{{ url('/ketua_kelas') }}"
-                        class="flex items-center gap-3 pl-2 text-left hover:opacity-80 transition"
-                    >
-                        <div class="hidden sm:block">
-                            <p class="text-xs font-bold text-slate-900">Akun sekolah</p>
-                            <p class="text-[11px] text-slate-400">Profil &amp; keamanan</p>
+                    <div class="flex items-center gap-2 text-left cursor-pointer">
+                        <div>
+                            <p class="text-xs font-bold text-slate-800 leading-tight">Akun sekolah</p>
+                            <p class="text-[10px] text-slate-400 leading-tight">Profil &amp; keamanan</p>
                         </div>
-                        <svg class="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <polyline points="9 18 15 12 9 6"/>
+                        <svg class="w-3.5 h-3.5 text-slate-400 hidden sm:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="m9 18 6-6-6-6"/>
                         </svg>
-                    </a>
+                    </div>
                 </div>
             </header>
 
-            {{-- Konten Utama --}}
-            <main class="flex-1 p-5 sm:p-8 max-w-[1280px] w-full mx-auto">
+            {{-- Konten Halaman --}}
+            <main class="flex-1 p-4 sm:p-8 max-w-[1400px] w-full mx-auto">
                 @yield('content')
             </main>
         </div>
@@ -203,7 +204,7 @@
 
     <script>
         function toggleMobileSidebar() {
-            const sidebar = document.getElementById('ketuaSidebar');
+            const sidebar = document.getElementById('sidebarNav');
             const overlay = document.getElementById('mobileSidebarOverlay');
             sidebar.classList.toggle('-translate-x-full');
             overlay.classList.toggle('hidden');
