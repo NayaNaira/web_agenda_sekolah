@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\ResourceController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Guru\GuruPengajarController;
 use App\Http\Middleware\EnsureAdminRole;
 use Illuminate\Support\Facades\Route;
 
@@ -38,4 +39,13 @@ Route::prefix('admin')
                 Route::put('/{id}', 'update')->whereNumber('id')->name('update');
                 Route::delete('/{id}', 'destroy')->whereNumber('id')->name('destroy');
             });
+    });
+
+    // Panel Guru Pengajar.
+Route::prefix('guru')
+    ->name('guru.')
+    ->middleware('auth')
+    ->group(function () {
+        Route::get('/agenda', [GuruPengajarController::class, 'index'])
+            ->name('agenda.index');
     });

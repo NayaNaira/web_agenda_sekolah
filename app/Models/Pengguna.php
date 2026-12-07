@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Pengguna extends Authenticatable
 {
@@ -32,5 +33,9 @@ class Pengguna extends Authenticatable
     public function isSuperAdmin(): bool
     {
         return $this->hasRole('Super Admin');
+    }
+    public function guru(): HasOne
+    {
+    return $this->hasOne(Guru::class, 'id_pengguna', 'id_pengguna');
     }
 }

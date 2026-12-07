@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Guru extends Model
 {
@@ -15,5 +16,13 @@ class Guru extends Model
     public function pengguna(): BelongsTo
     {
         return $this->belongsTo(Pengguna::class, 'id_pengguna', 'id_pengguna');
+    }
+    public function jadwalPelajaran(): HasMany
+    {
+         return $this->hasMany(
+           JadwalPelajaran::class,
+             'id_guru',
+             'id_guru'
+        );
     }
 }
