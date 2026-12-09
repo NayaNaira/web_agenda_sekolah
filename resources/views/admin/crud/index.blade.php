@@ -3,7 +3,17 @@
 @section('content')
     <div class="head">
         <h1>{{ $cfg['title'] }}</h1>
-        <a class="btn primary" href="{{ route('admin.crud.create', $resource) }}">+ Tambah</a>
+        <div>
+            @if ($canExport)
+                <a class="btn" href="{{ route('admin.crud.export', array_filter(['resource' => $resource, 'q' => $term])) }}">Ekspor Excel</a>
+                @if (isset($cfg['import']))
+                    <a class="btn" href="{{ route('admin.crud.import', $resource) }}">Impor Excel</a>
+                @endif
+            @endif
+            @if ($canWrite)
+                <a class="btn primary" href="{{ route('admin.crud.create', $resource) }}">+ Tambah</a>
+            @endif
+        </div>
     </div>
 
     <form method="GET" class="search">
@@ -18,7 +28,7 @@
             <tr>
                 <th>#</th>
                 @foreach ($cfg['columns'] as $col) <th>{{ $col['label'] }}</th> @endforeach
-                <th class="actions">Aksi</th>
+                @if ($canWrite) <th class="actions">Aksi</th> @endif
             </tr>
             </thead>
             <tbody>
@@ -28,6 +38,7 @@
                     @foreach ($cfg['columns'] as $col)
                         <td>{!! \App\Support\CrudFormatter::cell($row, $col) !!}</td>
                     @endforeach
+                    @if ($canWrite)
                     <td class="actions">
                         <a class="btn small" href="{{ route('admin.crud.edit', [$resource, $row->getKey()]) }}">Ubah</a>
                         <form method="POST" action="{{ route('admin.crud.destroy', [$resource, $row->getKey()]) }}"
@@ -36,6 +47,7 @@
                             <button class="btn small danger" type="submit">Hapus</button>
                         </form>
                     </td>
+                    @endif
                 </tr>
             @empty
                 <tr><td colspan="{{ count($cfg['columns']) + 2 }}" class="empty">Belum ada data.</td></tr>

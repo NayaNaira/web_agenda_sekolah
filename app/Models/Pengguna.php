@@ -4,10 +4,13 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Laravel\Sanctum\HasApiTokens;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Pengguna extends Authenticatable
 {
+    use HasApiTokens;
+
     protected $table = 'pengguna';
     protected $primaryKey = 'id_pengguna';
 

@@ -1,0 +1,372 @@
+<?php
+
+namespace App\Support;
+
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Shared\Date;
+
+/**
+ * Impor data dari Excel berdasarkan blok 'import' di config/crud.php.
+ * Tiap baris divalidasi dengan aturan yang sama seperti form; baris yang
+ * valid disimpan, baris yang salah dilaporkan beserta nomor barisnya.
+ */
+class ExcelImport
+{
+    public const MAX_ROWS = 2000;
+    public const MAX_ERRORS_SHOWN = 200;
+
+    protected array $lookupCache = [];
+
+    public function __construct(protected array $cfg)
+    {
+    }
+
+    public static function isRequired(array $cfg, array $col): bool
+    {
+        if (array_key_exists('required', $col)) {
+            return (bool) $col['required'];
+        }
+
+        $rules = $cfg['fields'][$col['field']]['rules'] ?? '';
+        $rules = is_array($rules) ? $rules : explode('|', $rules);
+
+        return in_array('required', $rules, true);
+    }
+
+    /** @return array{total:int,created:int,updated:int,failed:int,errors:array} */
+    public function run(string $path): array
+    {
+        $rows = $this->readRows($path);
+
+        if (! $rows) {
+            throw new ImportException('File kosong.');
+        }
+
+        $header = array_shift($rows);
+        $map = [];
+        foreach ($header as $i => $h) {
+            $map[Str::lower(trim((string) $h))] = $i;
+        }
+
+        $missing = [];
+        foreach ($this->cfg['import']['columns'] as $col) {
+            if (! isset($map[Str::lower($col['header'])]) && self::isRequired($this->cfg, $col)) {
+                $missing[] = $col['header'];
+            }
+        }
+        if ($missing) {
+            throw new ImportException(
+                'Kolom wajib tidak ditemukan di baris pertama: ' . implode(', ', $missing)
+                . '. Gunakan template yang disediakan.'
+            );
+        }
+
+        $res = ['total' => 0, 'created' => 0, 'updated' => 0, 'failed' => 0, 'errors' => []];
+
+        foreach ($rows as $n => $raw) {
+            if ($this->isEmptyRow($raw)) {
+                continue;
+            }
+
+            $excelRow = $n + 2; // baris 1 = header
+            $res['total']++;
+
+            try {
+                $hasil = $this->processRow($raw, $map);
+                $res[$hasil]++;
+            } catch (ValidationException $e) {
+                $this->gagal($res, $excelRow, implode(' ', Arr::flatten($e->errors())));
+            } catch (QueryException $e) {
+                $this->gagal($res, $excelRow, 'Gagal menyimpan: ada data kembar atau relasi yang tidak valid.');
+            }
+        }
+
+        return $res;
+    }
+
+    protected function gagal(array &$res, int $row, string $msg): void
+    {
+        $res['failed']++;
+        if (count($res['errors']) < self::MAX_ERRORS_SHOWN) {
+            $res['errors'][] = [$row, $msg];
+        }
+    }
+
+    // ------------------------------------------------------------- BACA FILE
+    protected function readRows(string $path): array
+    {
+        $reader = IOFactory::createReader('Xlsx');
+        $reader->setReadDataOnly(true);
+        $book = $reader->load($path);
+
+        $sheet = $book->getSheetByName('Data') ?? $book->getSheet(0);
+
+        if ($sheet->getHighestDataRow() - 1 > self::MAX_ROWS) {
+            $book->disconnectWorksheets();
+            throw new ImportException('Maksimal ' . self::MAX_ROWS . ' baris data per berkas. Pecah berkas menjadi beberapa bagian.');
+        }
+
+        // Nilai mentah: rumus tidak dihitung dan tidak diformat.
+        $rows = $sheet->toArray(null, false, false, false);
+        $book->disconnectWorksheets();
+
+        return $rows;
+    }
+
+    protected function isEmptyRow(array $row): bool
+    {
+        foreach ($row as $v) {
+            if ($v !== null && trim((string) $v) !== '') {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    // --------------------------------------------------------------- PER BARIS
+    protected function processRow(array $raw, array $map): string
+    {
+        $import = $this->cfg['import'];
+        $fields = $this->cfg['fields'];
+
+        $data = [];
+        $names = [];
+
+        foreach ($import['columns'] as $col) {
+            $idx = $map[Str::lower($col['header'])] ?? null;
+            if ($idx === null) {
+                continue; // kolom opsional yang tidak ada di berkas
+            }
+
+            $field = $col['field'];
+            $val = $this->convert($raw[$idx] ?? null, $col);
+
+            if (isset($col['lookup']) && $val !== null) {
+                $id = $this->lookup($col['lookup'], $val);
+                if ($id === null) {
+                    throw ValidationException::withMessages([
+                        $field => "{$col['header']} '{$val}' tidak ditemukan di data master.",
+                    ]);
+                }
+                $val = $id;
+            }
+
+            $data[$field] = $val;
+            $names[$field] = $col['header'];
+        }
+
+        // Data lama yang cocok dengan kunci (mis. NIP) akan diperbarui.
+        $existing = null;
+        $keys = $import['key'] ?? [];
+        if ($keys && Arr::has($data, $keys) && collect($keys)->every(fn ($k) => $data[$k] !== null)) {
+            $q = $this->cfg['model']::query();
+            foreach ($keys as $k) {
+                $q->where($k, $data[$k]);
+            }
+            $existing = $q->first();
+        }
+
+        // Kolom bool yang dikosongkan: pakai default saat baru, biarkan saat ubah.
+        foreach ($import['columns'] as $col) {
+            if (($col['type'] ?? null) === 'bool' && array_key_exists($col['field'], $data) && $data[$col['field']] === null) {
+                if ($existing) {
+                    unset($data[$col['field']]);
+                } else {
+                    $data[$col['field']] = (bool) ($fields[$col['field']]['default'] ?? true);
+                }
+            }
+        }
+
+        $model = new ($this->cfg['model'])();
+        $rules = [];
+        foreach (array_keys($data) as $f) {
+            $r = $fields[$f]['rules'] ?? 'nullable';
+            $r = is_array($r) ? $r : explode('|', $r);
+            if (! empty($fields[$f]['unique'])) {
+                $r[] = Rule::unique($model->getTable(), $f)->ignore($existing?->getKey(), $model->getKeyName());
+            }
+            $rules[$f] = $r;
+        }
+
+        Validator::make($data, $rules, self::messages(), $names)->validate();
+
+        // Aturan bisnis lintas-kolom.
+        if ($this->cfg['model'] === \App\Models\JadwalPelajaran::class) {
+            $errors = JadwalRules::bentrok($data, $existing?->getKey());
+            if ($errors) {
+                throw ValidationException::withMessages($errors);
+            }
+        }
+
+        return DB::transaction(function () use ($existing, $data) {
+            if ($existing) {
+                $existing->fill($data)->save();
+
+                return 'updated';
+            }
+
+            $this->cfg['model']::create($data);
+
+            return 'created';
+        });
+    }
+
+    // --------------------------------------------------------------- KONVERSI
+    protected function convert(mixed $v, array $col): mixed
+    {
+        if (is_object($v) && ! $v instanceof \DateTimeInterface) {
+            $v = (string) $v;
+        }
+        if (is_string($v)) {
+            $v = trim($v);
+            if ($v === '') {
+                $v = null;
+            }
+        }
+        if ($v === null) {
+            return null;
+        }
+
+        return match ($col['type'] ?? 'text') {
+            'bool' => $this->toBool($v),
+            'date' => $this->toDate($v),
+            'time' => $this->toTime($v),
+            default => $this->toText($v, $col),
+        };
+    }
+
+    protected function toText(mixed $v, array $col): string
+    {
+        if ($v instanceof \DateTimeInterface) {
+            $v = $v->format('Y-m-d');
+        } elseif (is_bool($v)) {
+            $v = $v ? '1' : '0';
+        } elseif (is_float($v)) {
+            // Angka panjang (mis. NIS) jangan berubah menjadi 1.2E+9.
+            $v = floor($v) == $v ? number_format($v, 0, '', '') : (string) $v;
+        } else {
+            $v = (string) $v;
+        }
+
+        if (($col['case'] ?? null) === 'title') {
+            $v = mb_convert_case(mb_strtolower($v), MB_CASE_TITLE);
+        }
+
+        return $v;
+    }
+
+    protected function toBool(mixed $v): mixed
+    {
+        if (is_bool($v)) {
+            return $v;
+        }
+
+        $s = Str::lower(trim((string) $v));
+
+        if (in_array($s, ['ya', 'y', 'aktif', '1', 'true', 'benar'], true)) {
+            return true;
+        }
+        if (in_array($s, ['tidak', 't', 'nonaktif', 'non aktif', '0', 'false', 'salah'], true)) {
+            return false;
+        }
+
+        return $v; // biarkan aturan validasi yang menolak
+    }
+
+    protected function toDate(mixed $v): mixed
+    {
+        if ($v instanceof \DateTimeInterface) {
+            return $v->format('Y-m-d');
+        }
+
+        // Nomor seri tanggal Excel.
+        if (is_int($v) || is_float($v) || (is_string($v) && is_numeric($v))) {
+            $n = (float) $v;
+            if ($n >= 1 && $n < 100000) {
+                return Date::excelToDateTimeObject($n)->format('Y-m-d');
+            }
+        }
+
+        $s = trim((string) $v);
+        foreach (['j/n/Y', 'j-n-Y', 'Y-m-d', 'j.n.Y'] as $f) {
+            $d = \DateTime::createFromFormat('!' . $f, $s);
+            $err = \DateTime::getLastErrors();
+            if ($d && (! $err || ($err['warning_count'] === 0 && $err['error_count'] === 0))) {
+                return $d->format('Y-m-d');
+            }
+        }
+
+        return $v; // biarkan aturan validasi yang menolak
+    }
+
+    protected function toTime(mixed $v): mixed
+    {
+        if ($v instanceof \DateTimeInterface) {
+            return $v->format('H:i');
+        }
+
+        if (is_int($v) || is_float($v) || (is_string($v) && is_numeric($v))) {
+            $n = (float) $v;
+            if ($n >= 0 && $n < 1) {
+                return gmdate('H:i', (int) round($n * 86400));
+            }
+        }
+
+        if (preg_match('/^(\d{1,2})[:.](\d{2})(?::\d{2})?$/', trim((string) $v), $m)) {
+            return sprintf('%02d:%02d', $m[1], $m[2]);
+        }
+
+        return $v;
+    }
+
+    protected function lookup(array $lk, mixed $value): ?int
+    {
+        $by = (array) $lk['by'];
+        $value = preg_replace('/\s+/', ' ', trim((string) $value));
+        $cache = $lk['model'] . '|' . implode(',', $by) . '|' . mb_strtolower($value);
+
+        if (array_key_exists($cache, $this->lookupCache)) {
+            return $this->lookupCache[$cache];
+        }
+
+        $q = $lk['model']::query();
+        if (count($by) === 1) {
+            $q->where($by[0], $value);
+        } else {
+            $cols = implode(', ', array_map(fn ($c) => '`' . $c . '`', $by));
+            $q->whereRaw("CONCAT_WS(' ', {$cols}) = ?", [$value]);
+        }
+
+        $id = $q->value((new $lk['model'])->getKeyName());
+
+        return $this->lookupCache[$cache] = $id === null ? null : (int) $id;
+    }
+
+    public static function messages(): array
+    {
+        return [
+            'required' => ':attribute wajib diisi.',
+            'unique' => ':attribute sudah dipakai data lain.',
+            'max' => ':attribute terlalu panjang atau terlalu besar (maks :max).',
+            'min' => ':attribute terlalu kecil atau terlalu pendek (min :min).',
+            'integer' => ':attribute harus berupa angka bulat.',
+            'string' => ':attribute tidak valid.',
+            'date' => ':attribute bukan tanggal yang valid (contoh: 31/12/2026).',
+            'date_format' => ':attribute harus berformat jam JJ:MM (contoh: 07:30).',
+            'in' => ':attribute tidak valid.',
+            'boolean' => ':attribute harus diisi Ya atau Tidak.',
+            'exists' => ':attribute tidak ditemukan.',
+            'after_or_equal' => ':attribute tidak boleh lebih awal dari tanggal awal.',
+            'after' => ':attribute harus setelah waktu mulai.',
+            'gte' => ':attribute tidak boleh lebih kecil dari kolom awalnya.',
+        ];
+    }
+}

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\ExcelController;
 use App\Http\Controllers\Admin\ResourceController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Guru\GuruPengajarController;
@@ -32,12 +33,30 @@ Route::prefix('admin')
             ->name('crud.')
             ->where(['resource' => implode('|', array_keys(config('crud')))])
             ->group(function () {
+                // Lihat data: Super Admin dan Admin.
                 Route::get('/', 'index')->name('index');
-                Route::get('/create', 'create')->name('create');
-                Route::post('/', 'store')->name('store');
-                Route::get('/{id}/edit', 'edit')->whereNumber('id')->name('edit');
-                Route::put('/{id}', 'update')->whereNumber('id')->name('update');
-                Route::delete('/{id}', 'destroy')->whereNumber('id')->name('destroy');
+
+                // Tambah/ubah/hapus: hanya Super Admin.
+                Route::middleware('role:Super Admin')->group(function () {
+                    Route::get('/create', 'create')->name('create');
+                    Route::post('/', 'store')->name('store');
+                    Route::get('/{id}/edit', 'edit')->whereNumber('id')->name('edit');
+                    Route::put('/{id}', 'update')->whereNumber('id')->name('update');
+                    Route::delete('/{id}', 'destroy')->whereNumber('id')->name('destroy');
+                });
+            });
+
+        // Impor/ekspor Excel: hanya Super Admin.
+        Route::controller(ExcelController::class)
+            ->prefix('{resource}')
+            ->name('crud.')
+            ->middleware('role:Super Admin')
+            ->where(['resource' => implode('|', array_keys(config('crud')))])
+            ->group(function () {
+                Route::get('/export', 'export')->name('export');
+                Route::get('/template', 'template')->name('template');
+                Route::get('/import', 'importForm')->name('import');
+                Route::post('/import', 'import')->name('import.store');
             });
     });
 

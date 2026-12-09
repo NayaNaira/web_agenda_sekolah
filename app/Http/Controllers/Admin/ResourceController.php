@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\JadwalPelajaran;
 use App\Models\Siswa;
+use App\Support\CrudAccess;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
@@ -30,6 +31,14 @@ class ResourceController extends Controller
     {
         $cfg = config("crud.$resource");
         abort_unless($cfg, 404);
+
+        // Hak akses: lihat (index) vs ubah (create/store/edit/update/destroy).
+        $user = Auth::user();
+        abort_unless(CrudAccess::canView($cfg, $user), 403, 'Anda tidak memiliki akses ke data ini.');
+
+        if (! request()->routeIs('admin.crud.index')) {
+            abort_unless(CrudAccess::canWrite($cfg, $user), 403, 'Anda hanya memiliki akses lihat (read-only) untuk data ini.');
+        }
 
         $this->key = $resource;
         $this->cfg = $cfg;
@@ -64,6 +73,8 @@ class ResourceController extends Controller
             'cfg' => $this->cfg,
             'rows' => $query->paginate(15)->withQueryString(),
             'term' => $term,
+            'canWrite' => CrudAccess::canWrite($this->cfg, Auth::user()),
+            'canExport' => (bool) Auth::user()?->isSuperAdmin(),
         ]);
     }
 

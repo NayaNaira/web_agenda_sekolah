@@ -1,14 +1,19 @@
 <?php
 
+use App\Models\Agenda;
 use App\Models\Guru;
+use App\Models\KehadiranGuru;
 use App\Models\Kelas;
 use App\Models\Kurikulum;
 use App\Models\JadwalPelajaran;
 use App\Models\KetidakhadiranGuru;
+use App\Models\LoginLog;
 use App\Models\MataPelajaran;
 use App\Models\PenugasanPerwakilanKelas;
 use App\Models\Pengguna;
 use App\Models\Peran;
+use App\Models\PresensiSiswa;
+use App\Models\RiwayatImporEkspor;
 use App\Models\Siswa;
 use App\Models\Staf;
 use App\Models\TahunAjaran;
@@ -65,6 +70,14 @@ return [
         'title' => 'Guru',
         'group' => 'Data Master',
         'model' => Guru::class,
+        'import' => [
+            'key' => ['nip'],
+            'columns' => [
+                ['header' => 'NIP', 'field' => 'nip', 'hint' => 'Opsional. Jika NIP sudah ada, data guru tersebut diperbarui.'],
+                ['header' => 'Nama Guru', 'field' => 'nama_guru'],
+                ['header' => 'Aktif', 'field' => 'status_aktif', 'type' => 'bool', 'hint' => 'Ya atau Tidak.'],
+            ],
+        ],
         'with' => ['pengguna'],
         'search' => ['nama_guru', 'nip', 'pengguna.username'],
         'order' => [['nama_guru', 'asc']],
@@ -90,6 +103,15 @@ return [
         'title' => 'Staf',
         'group' => 'Data Master',
         'model' => Staf::class,
+        'import' => [
+            'key' => ['nomor_identitas'],
+            'columns' => [
+                ['header' => 'Nomor Identitas', 'field' => 'nomor_identitas', 'hint' => 'Opsional. Jika sudah ada, data staf tersebut diperbarui.'],
+                ['header' => 'Nama Staf', 'field' => 'nama_staf'],
+                ['header' => 'Jabatan', 'field' => 'jabatan'],
+                ['header' => 'Aktif', 'field' => 'status_aktif', 'type' => 'bool', 'hint' => 'Ya atau Tidak.'],
+            ],
+        ],
         'with' => ['pengguna'],
         'search' => ['nama_staf', 'nomor_identitas', 'jabatan'],
         'order' => [['nama_staf', 'asc']],
@@ -116,6 +138,15 @@ return [
         'title' => 'Kurikulum',
         'group' => 'Data Master',
         'model' => Kurikulum::class,
+        'import' => [
+            'key' => ['kode_kurikulum'],
+            'columns' => [
+                ['header' => 'Kode Kurikulum', 'field' => 'kode_kurikulum', 'hint' => 'Unik. Jika sudah ada, data diperbarui.'],
+                ['header' => 'Nama Kurikulum', 'field' => 'nama_kurikulum'],
+                ['header' => 'Keterangan', 'field' => 'keterangan'],
+                ['header' => 'Aktif', 'field' => 'status_aktif', 'type' => 'bool', 'hint' => 'Ya atau Tidak.'],
+            ],
+        ],
         'search' => ['kode_kurikulum', 'nama_kurikulum'],
         'order' => [['nama_kurikulum', 'asc']],
         'columns' => [
@@ -135,6 +166,16 @@ return [
         'title' => 'Tahun Ajaran',
         'group' => 'Data Master',
         'model' => TahunAjaran::class,
+        'import' => [
+            'key' => ['nama_tahun_ajaran', 'semester'],
+            'columns' => [
+                ['header' => 'Tahun Ajaran', 'field' => 'nama_tahun_ajaran', 'hint' => 'Contoh: 2026/2027.'],
+                ['header' => 'Semester', 'field' => 'semester', 'case' => 'title', 'hint' => 'Ganjil atau Genap.'],
+                ['header' => 'Tanggal Mulai', 'field' => 'tanggal_mulai', 'type' => 'date'],
+                ['header' => 'Tanggal Selesai', 'field' => 'tanggal_selesai', 'type' => 'date'],
+                ['header' => 'Aktif', 'field' => 'status_aktif', 'type' => 'bool', 'hint' => 'Ya atau Tidak. Kosong = Tidak.'],
+            ],
+        ],
         'search' => ['nama_tahun_ajaran'],
         'order' => [['tanggal_mulai', 'desc']],
         'columns' => [
@@ -157,6 +198,15 @@ return [
         'title' => 'Kelas',
         'group' => 'Data Master',
         'model' => Kelas::class,
+        'import' => [
+            'key' => ['kode_kelas'],
+            'columns' => [
+                ['header' => 'Kode Kelas', 'field' => 'kode_kelas', 'hint' => 'Unik. Jika sudah ada, data diperbarui.'],
+                ['header' => 'Nama Kelas', 'field' => 'nama_kelas'],
+                ['header' => 'Tingkat', 'field' => 'tingkat', 'hint' => 'Contoh: X, XI, XII.'],
+                ['header' => 'Aktif', 'field' => 'status_aktif', 'type' => 'bool', 'hint' => 'Ya atau Tidak.'],
+            ],
+        ],
         'search' => ['kode_kelas', 'nama_kelas', 'tingkat'],
         'order' => [['tingkat', 'asc'], ['nama_kelas', 'asc']],
         'columns' => [
@@ -177,6 +227,15 @@ return [
         'title' => 'Siswa',
         'group' => 'Data Master',
         'model' => Siswa::class,
+        'import' => [
+            'key' => ['nis'],
+            'columns' => [
+                ['header' => 'NIS', 'field' => 'nis', 'hint' => 'Unik. Jika sudah ada, data siswa diperbarui.'],
+                ['header' => 'Nama Siswa', 'field' => 'nama_siswa'],
+                ['header' => 'Kode Kelas', 'field' => 'id_kelas', 'lookup' => ['model' => Kelas::class, 'by' => 'kode_kelas'], 'hint' => 'Harus sudah ada di data Kelas.'],
+                ['header' => 'Aktif', 'field' => 'status_aktif', 'type' => 'bool', 'hint' => 'Ya atau Tidak.'],
+            ],
+        ],
         'with' => ['kelas'],
         'search' => ['nis', 'nama_siswa', 'kelas.nama_kelas'],
         'order' => [['nama_siswa', 'asc']],
@@ -223,6 +282,15 @@ return [
         'title' => 'Mata Pelajaran',
         'group' => 'Data Master',
         'model' => MataPelajaran::class,
+        'import' => [
+            'key' => ['kode_mapel'],
+            'columns' => [
+                ['header' => 'Kode Mapel', 'field' => 'kode_mapel', 'hint' => 'Unik. Jika sudah ada, data diperbarui.'],
+                ['header' => 'Nama Mata Pelajaran', 'field' => 'nama_mapel'],
+                ['header' => 'Kode Kurikulum', 'field' => 'id_kurikulum', 'lookup' => ['model' => Kurikulum::class, 'by' => 'kode_kurikulum'], 'hint' => 'Opsional. Harus sudah ada di data Kurikulum.'],
+                ['header' => 'Aktif', 'field' => 'status_aktif', 'type' => 'bool', 'hint' => 'Ya atau Tidak.'],
+            ],
+        ],
         'with' => ['kurikulum'],
         'search' => ['kode_mapel', 'nama_mapel'],
         'order' => [['nama_mapel', 'asc']],
@@ -243,8 +311,25 @@ return [
     // ---------------------------------------------------------------- JADWAL
     'jadwal_pelajaran' => [
         'title' => 'Jadwal Pelajaran',
+        'admin_access' => true,
         'group' => 'Jadwal & Kehadiran Guru',
         'model' => JadwalPelajaran::class,
+        'import' => [
+            'columns' => [
+                ['header' => 'Tahun Ajaran', 'field' => 'id_tahun_ajaran', 'lookup' => ['model' => TahunAjaran::class, 'by' => ['nama_tahun_ajaran', 'semester']], 'hint' => 'Contoh: 2026/2027 Ganjil. Harus sudah ada di data Tahun Ajaran.'],
+                ['header' => 'Kode Kelas', 'field' => 'id_kelas', 'lookup' => ['model' => Kelas::class, 'by' => 'kode_kelas']],
+                ['header' => 'Kode Mapel', 'field' => 'id_mapel', 'lookup' => ['model' => MataPelajaran::class, 'by' => 'kode_mapel']],
+                ['header' => 'NIP Guru', 'field' => 'id_guru', 'lookup' => ['model' => Guru::class, 'by' => 'nip'], 'hint' => 'Guru dicocokkan lewat NIP, jadi guru harus punya NIP.'],
+                ['header' => 'Hari', 'field' => 'hari', 'case' => 'title', 'hint' => 'Senin sampai Sabtu.'],
+                ['header' => 'JP Mulai', 'field' => 'jam_ke_mulai', 'hint' => 'Angka 1-20.'],
+                ['header' => 'JP Selesai', 'field' => 'jam_ke_selesai', 'hint' => 'Angka 1-20, tidak boleh lebih kecil dari JP Mulai.'],
+                ['header' => 'Waktu Mulai', 'field' => 'waktu_mulai', 'type' => 'time', 'hint' => 'Opsional. Format JJ:MM, contoh 07:30.'],
+                ['header' => 'Waktu Selesai', 'field' => 'waktu_selesai', 'type' => 'time', 'hint' => 'Opsional. Format JJ:MM.'],
+                ['header' => 'Berlaku Mulai', 'field' => 'berlaku_mulai', 'type' => 'date'],
+                ['header' => 'Berlaku Sampai', 'field' => 'berlaku_sampai', 'type' => 'date', 'hint' => 'Opsional. Kosong = belum ada batas akhir.'],
+                ['header' => 'Aktif', 'field' => 'status_aktif', 'type' => 'bool', 'hint' => 'Ya atau Tidak.'],
+            ],
+        ],
         'with' => ['tahunAjaran', 'kelas', 'mapel', 'guru'],
         'search' => ['kelas.nama_kelas', 'mapel.nama_mapel', 'guru.nama_guru'],
         'order' => [['id_kelas', 'asc'], ['hari', 'asc'], ['jam_ke_mulai', 'asc']],
@@ -277,6 +362,7 @@ return [
 
     'ketidakhadiran_guru' => [
         'title' => 'Ketidakhadiran Guru',
+        'admin_access' => true,
         'group' => 'Jadwal & Kehadiran Guru',
         'model' => KetidakhadiranGuru::class,
         'with' => ['guru'],
@@ -300,5 +386,111 @@ return [
             'keterangan' => ['label' => 'Keterangan', 'type' => 'textarea', 'rules' => 'nullable|string'],
             'bukti_berkas' => ['label' => 'Bukti (PDF/JPG/PNG)', 'type' => 'file', 'dir' => 'bukti-ketidakhadiran', 'rules' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:2048'],
         ],
+    ],
+
+    // ------------------------------------------- PEMANTAUAN (READ-ONLY)
+    // Data diisi oleh Guru Pengajar / Guru Piket, bukan lewat panel ini.
+    'agenda' => [
+        'title' => 'Agenda Mengajar',
+        'group' => 'Pemantauan',
+        'readonly' => true,
+        'admin_access' => true,
+        'model' => Agenda::class,
+        'with' => ['jadwal.kelas', 'jadwal.mapel', 'guruPengisi'],
+        'search' => ['materi', 'guruPengisi.nama_guru', 'status'],
+        'order' => [['tanggal', 'desc'], ['id_agenda', 'desc']],
+        'columns' => [
+            ['key' => 'tanggal', 'label' => 'Tanggal', 'type' => 'date'],
+            ['key' => 'jadwal.kelas.nama_kelas', 'label' => 'Kelas'],
+            ['key' => 'jadwal.mapel.nama_mapel', 'label' => 'Mata Pelajaran'],
+            ['key' => 'guruPengisi.nama_guru', 'label' => 'Guru Pengisi'],
+            ['key' => 'jenis_materi', 'label' => 'Jenis'],
+            ['key' => 'materi', 'label' => 'Materi'],
+            ['key' => 'status', 'label' => 'Status'],
+        ],
+        'fields' => [],
+    ],
+
+    'presensi_siswa' => [
+        'title' => 'Kehadiran Siswa',
+        'group' => 'Pemantauan',
+        'readonly' => true,
+        'admin_access' => true,
+        'model' => PresensiSiswa::class,
+        'with' => ['agenda.jadwal.kelas', 'siswa'],
+        'search' => ['siswa.nama_siswa', 'siswa.nis', 'status'],
+        'order' => [['id_presensi', 'desc']],
+        'columns' => [
+            ['key' => 'agenda.tanggal', 'label' => 'Tanggal', 'type' => 'date'],
+            ['key' => 'agenda.jadwal.kelas.nama_kelas', 'label' => 'Kelas'],
+            ['key' => 'siswa.nis', 'label' => 'NIS'],
+            ['key' => 'siswa.nama_siswa', 'label' => 'Nama Siswa'],
+            ['key' => 'status', 'label' => 'Status'],
+            ['key' => 'keterangan', 'label' => 'Keterangan'],
+        ],
+        'fields' => [],
+    ],
+
+    'kehadiran_guru' => [
+        'title' => 'Kehadiran Guru',
+        'group' => 'Pemantauan',
+        'readonly' => true,
+        'admin_access' => true,
+        'model' => KehadiranGuru::class,
+        'with' => ['jadwal.kelas', 'guruTerjadwal', 'guruAktual'],
+        'search' => ['guruTerjadwal.nama_guru', 'status', 'keterangan'],
+        'order' => [['tanggal', 'desc'], ['id_kehadiran', 'desc']],
+        'columns' => [
+            ['key' => 'tanggal', 'label' => 'Tanggal', 'type' => 'date'],
+            ['key' => 'jadwal.kelas.nama_kelas', 'label' => 'Kelas'],
+            ['key' => 'guruTerjadwal.nama_guru', 'label' => 'Guru Terjadwal'],
+            ['key' => 'guruAktual.nama_guru', 'label' => 'Guru Pengganti'],
+            ['key' => 'status', 'label' => 'Status'],
+            ['key' => 'keterangan', 'label' => 'Keterangan'],
+        ],
+        'fields' => [],
+    ],
+
+    // ------------------------------------------------ KEAMANAN (SUPER ADMIN)
+    'login_logs' => [
+        'title' => 'Riwayat Login',
+        'group' => 'Keamanan',
+        'readonly' => true,
+        'super_only' => true,
+        'model' => LoginLog::class,
+        'with' => [],
+        'search' => ['username', 'event', 'guard', 'ip_address'],
+        'order' => [['id', 'desc']],
+        'columns' => [
+            ['key' => 'created_at', 'label' => 'Waktu', 'type' => 'datetime'],
+            ['key' => 'username', 'label' => 'Username'],
+            ['key' => 'event', 'label' => 'Kejadian'],
+            ['key' => 'guard', 'label' => 'Jalur'],
+            ['key' => 'ip_address', 'label' => 'Alamat IP'],
+            ['key' => 'user_agent', 'label' => 'Perangkat'],
+        ],
+        'fields' => [],
+    ],
+
+    'riwayat_impor_ekspor' => [
+        'title' => 'Riwayat Impor/Ekspor',
+        'group' => 'Keamanan',
+        'readonly' => true,
+        'super_only' => true,
+        'model' => RiwayatImporEkspor::class,
+        'with' => ['pengguna'],
+        'search' => ['nama_modul', 'nama_berkas', 'jenis_aksi', 'status'],
+        'order' => [['id_riwayat', 'desc']],
+        'columns' => [
+            ['key' => 'created_at', 'label' => 'Waktu', 'type' => 'datetime'],
+            ['key' => 'pengguna.nama_lengkap', 'label' => 'Oleh'],
+            ['key' => 'jenis_aksi', 'label' => 'Aksi'],
+            ['key' => 'nama_modul', 'label' => 'Modul'],
+            ['key' => 'nama_berkas', 'label' => 'Berkas'],
+            ['key' => 'jumlah_data', 'label' => 'Jumlah Data'],
+            ['key' => 'status', 'label' => 'Status'],
+            ['key' => 'keterangan', 'label' => 'Keterangan'],
+        ],
+        'fields' => [],
     ],
 ];

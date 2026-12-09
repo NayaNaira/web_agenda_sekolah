@@ -12,7 +12,7 @@
         <div class="brand">E-Agenda Sekolah</div>
         <nav>
             <a href="{{ route('admin.dashboard') }}" class="{{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">Dashboard</a>
-            @foreach (collect(config('crud'))->groupBy('group', true) as $group => $items)
+            @foreach (collect(\App\Support\CrudAccess::visible())->groupBy('group', true) as $group => $items)
                 <div class="nav-group">{{ $group }}</div>
                 @foreach ($items as $key => $item)
                     <a href="{{ route('admin.crud.index', $key) }}"

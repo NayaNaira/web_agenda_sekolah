@@ -1,9 +1,10 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Api\Guru\GuruPengajarController;
+use App\Http\Controllers\Api\AuthApiController;
 use App\Http\Controllers\Api\Guru\AgendaController;
-
+use App\Http\Controllers\Api\Guru\GuruPengajarController;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
 
 Route::get('/tes', function () {
     return response()->json([
@@ -12,13 +13,19 @@ Route::get('/tes', function () {
     ]);
 });
 
-Route::get('/guru/jadwal', [GuruPengajarController::class, 'index']);
+Route::post('/login', [AuthApiController::class, 'login'])->middleware('throttle:5,1');
 
-Route::middleware('role:Guru Pengajar')->prefix('guru')->group(function () {
-    Route::get('/jadwal', [GuruPengajarController::class, 'index']);
+Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/user', fn (Request $request) => $request->user()->load('peran'));
+    Route::post('/logout', [AuthApiController::class, 'logout']);
 
-    Route::get('/agenda', [AgendaController::class, 'index']);
-    Route::post('/agenda', [AgendaController::class, 'store']);
-    Route::get('/agenda/{id}', [AgendaController::class, 'show'])->whereNumber('id');
-    Route::put('/agenda/{id}', [AgendaController::class, 'update'])->whereNumber('id');
+    // Guru Pengajar (bagian anggota tim lain)
+    Route::middleware('role:Guru Pengajar')->prefix('guru')->group(function () {
+        Route::get('/jadwal', [GuruPengajarController::class, 'index']);
+
+        Route::get('/agenda', [AgendaController::class, 'index']);
+        Route::post('/agenda', [AgendaController::class, 'store']);
+        Route::get('/agenda/{id}', [AgendaController::class, 'show'])->whereNumber('id');
+        Route::put('/agenda/{id}', [AgendaController::class, 'update'])->whereNumber('id');
+    });
 });

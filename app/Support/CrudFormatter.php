@@ -18,7 +18,22 @@ class CrudFormatter
                 : '<span class="badge off">Nonaktif</span>',
             'list' => e(implode(', ', (array) $v)) ?: '—',
             'date' => $v ? e(Carbon::parse($v)->format('d/m/Y')) : '—',
+            'datetime' => $v ? e(Carbon::parse($v)->format('d/m/Y H:i')) : '—',
             default => ($v === null || $v === '') ? '—' : e(Str::limit((string) $v, 80)),
+        };
+    }
+
+    /** Nilai polos (tanpa HTML) untuk ekspor Excel. */
+    public static function plain($row, array $col): string|int|float
+    {
+        $v = data_get($row, $col['key']);
+
+        return match ($col['type'] ?? 'text') {
+            'bool' => $v ? 'Aktif' : 'Nonaktif',
+            'list' => implode(', ', (array) $v),
+            'date' => $v ? Carbon::parse($v)->format('d/m/Y') : '',
+            'datetime' => $v ? Carbon::parse($v)->format('d/m/Y H:i') : '',
+            default => $v === null ? '' : (is_int($v) || is_float($v) ? $v : (string) $v),
         };
     }
 }
