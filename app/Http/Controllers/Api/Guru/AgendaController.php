@@ -26,7 +26,7 @@ class AgendaController extends Controller
 
         $agenda = $this->milikGuru($request)
             ->with(self::RELASI)
-            ->withCount(['presensi', 'lampiran'])
+            ->withCount(['presensiSiswa as presensi_count','lampiran',])
             ->when($request->dari, fn ($q, $v) => $q->whereDate('tanggal', '>=', $v))
             ->when($request->sampai, fn ($q, $v) => $q->whereDate('tanggal', '<=', $v))
             ->when($request->id_jadwal, fn ($q, $v) => $q->where('id_jadwal', $v))
@@ -44,7 +44,7 @@ class AgendaController extends Controller
     {
         $agenda = $this->milikGuru($request)
             ->with(self::RELASI)
-            ->withCount(['presensi', 'lampiran'])
+            ->withCount(['presensiSiswa as presensi_count','lampiran',])
             ->findOrFail($id);
 
         return (new AgendaResource($agenda))->additional([

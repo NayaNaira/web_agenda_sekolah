@@ -3,9 +3,9 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Laravel\Sanctum\HasApiTokens;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Pengguna extends Authenticatable
 {
@@ -14,8 +14,18 @@ class Pengguna extends Authenticatable
     protected $table = 'pengguna';
     protected $primaryKey = 'id_pengguna';
 
-    protected $fillable = ['nama_lengkap', 'username', 'email', 'password', 'status_aktif'];
-    protected $hidden = ['password', 'remember_token'];
+    protected $fillable = [
+        'nama_lengkap',
+        'username',
+        'email',
+        'password',
+        'status_aktif',
+    ];
+
+    protected $hidden = [
+        'password',
+        'remember_token',
+    ];
 
     protected $casts = [
         'password' => 'hashed',
@@ -25,20 +35,29 @@ class Pengguna extends Authenticatable
 
     public function peran(): BelongsToMany
     {
-        return $this->belongsToMany(Peran::class, 'pengguna_peran', 'id_pengguna', 'id_peran');
+        return $this->belongsToMany(
+            Peran::class,
+            'pengguna_peran',
+            'id_pengguna',
+            'id_peran'
+        );
     }
 
     public function hasRole(string ...$names): bool
     {
-        return $this->peran->pluck('nama_peran')->intersect($names)->isNotEmpty();
+        return $this->peran
+            ->pluck('nama_peran')
+            ->intersect($names)
+            ->isNotEmpty();
     }
 
     public function isSuperAdmin(): bool
     {
         return $this->hasRole('Super Admin');
     }
+
     public function guru(): HasOne
     {
-    return $this->hasOne(Guru::class, 'id_pengguna', 'id_pengguna');
+        return $this->hasOne(Guru::class, 'id_pengguna', 'id_pengguna');
     }
 }
