@@ -10,6 +10,9 @@ class LampiranAgenda extends Model
     protected $table = 'lampiran_agenda';
     protected $primaryKey = 'id_lampiran';
 
+    // Tabel tidak mempunyai kolom updated_at.
+    public const UPDATED_AT = null;
+
     protected $fillable = [
         'id_agenda',
         'nama_berkas',
