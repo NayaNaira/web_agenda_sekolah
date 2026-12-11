@@ -5,7 +5,14 @@
         <h1>{{ $cfg['title'] }}</h1>
         <div>
             @if ($canExport)
-                <a class="btn" href="{{ route('admin.crud.export', array_filter(['resource' => $resource, 'q' => $term])) }}">Ekspor Excel</a>
+                <details class="dropdown">
+                    <summary class="btn">Ekspor ▾</summary>
+                    <div class="dropdown-menu">
+                        @foreach (['xlsx' => 'Excel (.xlsx)', 'csv' => 'CSV (.csv)', 'pdf' => 'PDF (.pdf)'] as $fmt => $label)
+                            <a href="{{ route('admin.crud.export', array_filter(['resource' => $resource, 'q' => $term, 'format' => $fmt === 'xlsx' ? null : $fmt])) }}">{{ $label }}</a>
+                        @endforeach
+                    </div>
+                </details>
                 @if (isset($cfg['import']))
                     <a class="btn" href="{{ route('admin.crud.import', $resource) }}">Impor Excel</a>
                 @endif
@@ -57,4 +64,12 @@
     </div>
 
     {{ $rows->links('pagination.admin') }}
+
+    <script>
+        document.addEventListener('click', function (e) {
+            document.querySelectorAll('details.dropdown[open]').forEach(function (d) {
+                if (!d.contains(e.target)) d.removeAttribute('open');
+            });
+        });
+    </script>
 @endsection

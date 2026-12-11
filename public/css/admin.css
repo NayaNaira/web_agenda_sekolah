@@ -44,3 +44,11 @@ label{display:block;font-weight:600;margin-bottom:.25rem}
 .login-page{display:grid;place-items:center;min-height:100vh}
 .login{width:100%;max-width:360px}.login h1{margin-bottom:.2rem}.muted{color:#6b7280;margin-top:0}
 @media(max-width:800px){.shell{flex-direction:column}.sidebar{width:100%;height:auto;position:static}.content{padding:1rem}}
+
+/* Menu ekspor (pilih format) */
+.dropdown{position:relative;display:inline-block}
+.dropdown>summary{list-style:none}
+.dropdown>summary::-webkit-details-marker{display:none}
+.dropdown-menu{position:absolute;right:0;top:calc(100% + 4px);min-width:10rem;background:#fff;border:1px solid #d1d5db;border-radius:7px;box-shadow:0 6px 18px rgba(0,0,0,.12);z-index:20;overflow:hidden}
+.dropdown-menu a{display:block;padding:.5rem .9rem;color:#1f2937;text-decoration:none}
+.dropdown-menu a:hover{background:#f1f5f9}

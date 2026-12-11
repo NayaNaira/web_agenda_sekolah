@@ -10,9 +10,12 @@ use App\Support\CrudQuery;
 use App\Support\ExcelImport;
 use App\Support\ImportException;
 use App\Support\XlsxFile;
+use Dompdf\Dompdf;
+use Dompdf\Options;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 
 /**
@@ -22,6 +25,14 @@ use Illuminate\Support\Str;
 class ExcelController extends Controller
 {
     protected const MAX_EXPORT = 20000;
+
+    // PDF dirender di memori (HTML -> PDF), jadi batasnya jauh lebih kecil.
+    protected const MAX_EXPORT_PDF = 1000;
+
+    // Titik koma agar langsung terbaca rapi di Excel dengan pengaturan regional Indonesia.
+    protected const CSV_DELIMITER = ';';
+
+    protected const FORMATS = ['xlsx', 'csv', 'pdf'];
     protected const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
     protected function resolve(string $resource): array
@@ -38,33 +49,131 @@ class ExcelController extends Controller
     }
 
     // ---------------------------------------------------------------- EKSPOR
+    // GET /admin/{resource}/export?format=xlsx|csv|pdf&q=...  (default: xlsx)
     public function export(Request $request, string $resource)
     {
         $cfg = $this->resolve($resource);
+        $format = strtolower((string) $request->query('format', 'xlsx'));
+        abort_unless(in_array($format, self::FORMATS, true), 404);
+
         $term = trim((string) $request->query('q'));
+        $max = $format === 'pdf' ? self::MAX_EXPORT_PDF : self::MAX_EXPORT;
 
-        $rows = CrudQuery::build($cfg, $term)->limit(self::MAX_EXPORT + 1)->get();
+        $rows = CrudQuery::build($cfg, $term)->limit($max + 1)->get();
 
-        if ($rows->count() > self::MAX_EXPORT) {
-            return back()->with('error', 'Data terlalu banyak untuk satu berkas (maksimal ' . number_format(self::MAX_EXPORT, 0, ',', '.') . ' baris). Persempit dengan kolom pencarian.');
+        if ($rows->count() > $max) {
+            $saran = $format === 'pdf' ? ' atau gunakan Ekspor Excel/CSV' : '';
+
+            return back()->with('error', 'Data terlalu banyak untuk satu berkas ' . strtoupper($format)
+                . ' (maksimal ' . number_format($max, 0, ',', '.') . ' baris). Persempit dengan kolom pencarian' . $saran . '.');
         }
 
-        $data = [array_column($cfg['columns'], 'label')];
+        $headers = array_column($cfg['columns'], 'label');
+        $lines = [];
         foreach ($rows as $row) {
             $line = [];
             foreach ($cfg['columns'] as $col) {
                 $line[] = CrudFormatter::plain($row, $col);
             }
-            $data[] = $line;
+            $lines[] = $line;
         }
 
-        $filename = Str::slug($cfg['title']) . '-' . now()->format('Ymd-His') . '.xlsx';
-        $tmp = XlsxFile::write([['title' => $cfg['title'], 'rows' => $data]]);
+        $filename = Str::slug($cfg['title']) . '-' . now()->format('Ymd-His') . '.' . $format;
+        $ket = $term !== '' ? "Filter pencarian: {$term}" : null;
 
-        $this->catat('Ekspor', $cfg['title'], $filename, $rows->count(), 'Berhasil',
-            $term !== '' ? "Filter pencarian: {$term}" : null);
+        try {
+            $response = match ($format) {
+                'csv' => $this->csvResponse($headers, $lines, $filename),
+                'pdf' => $this->pdfResponse($cfg['title'], $headers, $lines, $term, $filename),
+                default => $this->xlsxResponse($cfg['title'], $headers, $lines, $filename),
+            };
+        } catch (\Throwable $e) {
+            report($e);
+            $this->catat('Ekspor', $cfg['title'], $filename, 0, 'Gagal', 'Berkas gagal dibuat.', $format);
+
+            return back()->with('error', 'Berkas ' . strtoupper($format) . ' gagal dibuat. Silakan coba lagi.');
+        }
+
+        $this->catat('Ekspor', $cfg['title'], $filename, $rows->count(), 'Berhasil', $ket, $format);
+
+        return $response;
+    }
+
+    protected function xlsxResponse(string $title, array $headers, array $lines, string $filename)
+    {
+        $tmp = XlsxFile::write([['title' => $title, 'rows' => array_merge([$headers], $lines)]]);
 
         return response()->download($tmp, $filename, ['Content-Type' => self::XLSX])->deleteFileAfterSend(true);
+    }
+
+    protected function csvResponse(array $headers, array $lines, string $filename)
+    {
+        return response()->streamDownload(function () use ($headers, $lines) {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF"); // BOM UTF-8 agar Excel membaca huruf dengan benar.
+
+            fputcsv($out, $headers, self::CSV_DELIMITER, '"', '', "\r\n");
+            foreach ($lines as $line) {
+                fputcsv($out, array_map([$this, 'csvSafe'], $line), self::CSV_DELIMITER, '"', '', "\r\n");
+            }
+
+            fclose($out);
+        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /** Cegah CSV/formula injection: sel teks yang diawali = + - @ dianggap rumus oleh Excel. */
+    protected function csvSafe(mixed $value): mixed
+    {
+        if (is_string($value) && preg_match('/^[=+\-@\t\r]/', $value)) {
+            return "'" . $value;
+        }
+
+        return $value;
+    }
+
+    protected function pdfResponse(string $title, array $headers, array $lines, string $term, string $filename)
+    {
+        $html = view('admin.crud.pdf', [
+            'title' => $title,
+            'headers' => $headers,
+            'lines' => $lines,
+            'term' => $term,
+            'user' => Auth::user()?->nama_lengkap,
+            'printedAt' => now(),
+            'appName' => 'E-Agenda Sekolah',
+        ])->render();
+
+        $fontDir = storage_path('fonts');
+        File::ensureDirectoryExists($fontDir);
+
+        $options = new Options();
+        $options->set('defaultFont', 'DejaVu Sans'); // mendukung karakter Unicode
+        $options->set('isRemoteEnabled', false);
+        $options->set('isPhpEnabled', false);
+        $options->set('fontDir', $fontDir);
+        $options->set('fontCache', $fontDir);
+
+        $dompdf = new Dompdf($options);
+        $dompdf->loadHtml($html, 'UTF-8');
+        $dompdf->setPaper('A4', count($headers) > 5 ? 'landscape' : 'portrait');
+        $dompdf->render();
+
+        $canvas = $dompdf->getCanvas();
+        $font = $dompdf->getFontMetrics()->getFont('DejaVu Sans');
+        $canvas->page_text(
+            $canvas->get_width() - 120,
+            $canvas->get_height() - 26,
+            'Halaman {PAGE_NUM} dari {PAGE_COUNT}',
+            $font,
+            8,
+            [0.45, 0.45, 0.45]
+        );
+
+        $pdf = $dompdf->output();
+
+        return response()->streamDownload(function () use ($pdf) {
+            echo $pdf;
+        }, $filename, ['Content-Type' => 'application/pdf']);
     }
 
     // -------------------------------------------------------------- TEMPLATE
@@ -162,13 +271,13 @@ class ExcelController extends Controller
         return redirect()->route('admin.crud.import', $resource)->with('import_result', $res);
     }
 
-    protected function catat(string $aksi, string $modul, string $nama, int $jumlah, string $status, ?string $ket): void
+    protected function catat(string $aksi, string $modul, string $nama, int $jumlah, string $status, ?string $ket, string $format = 'xlsx'): void
     {
         RiwayatImporEkspor::create([
             'id_pengguna' => Auth::id(),
             'jenis_aksi' => $aksi,
             'nama_modul' => $modul,
-            'format_berkas' => 'xlsx',
+            'format_berkas' => $format,
             'nama_berkas' => Str::limit($nama, 255, ''),
             'jumlah_data' => $jumlah,
             'status' => $status,
