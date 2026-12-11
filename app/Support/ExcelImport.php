@@ -13,7 +13,7 @@ use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Shared\Date;
 
 /**
- * Impor data dari Excel berdasarkan blok 'import' di config/crud.php.
+ * Impor data dari Excel (.xlsx) atau CSV berdasarkan blok 'import' di config/crud.php.
  * Tiap baris divalidasi dengan aturan yang sama seperti form; baris yang
  * valid disimpan, baris yang salah dilaporkan beserta nomor barisnya.
  */
@@ -41,9 +41,9 @@ class ExcelImport
     }
 
     /** @return array{total:int,created:int,updated:int,failed:int,errors:array} */
-    public function run(string $path): array
+    public function run(string $path, string $format = 'xlsx'): array
     {
-        $rows = $this->readRows($path);
+        $rows = $this->readRows($path, $format);
 
         if (! $rows) {
             throw new ImportException('File kosong.');
@@ -100,7 +100,12 @@ class ExcelImport
     }
 
     // ------------------------------------------------------------- BACA FILE
-    protected function readRows(string $path): array
+    protected function readRows(string $path, string $format = 'xlsx'): array
+    {
+        return $format === 'csv' ? $this->readCsv($path) : $this->readXlsx($path);
+    }
+
+    protected function readXlsx(string $path): array
     {
         $reader = IOFactory::createReader('Xlsx');
         $reader->setReadDataOnly(true);
@@ -116,6 +121,58 @@ class ExcelImport
         // Nilai mentah: rumus tidak dihitung dan tidak diformat.
         $rows = $sheet->toArray(null, false, false, false);
         $book->disconnectWorksheets();
+
+        return $rows;
+    }
+
+    /**
+     * Baca CSV. Pemisah (; , atau tab) dikenali otomatis dari baris pertama,
+     * dan encoding UTF-8 / UTF-16 / Windows-1252 (CSV bawaan Excel) ditangani.
+     */
+    protected function readCsv(string $path): array
+    {
+        $content = (string) file_get_contents($path);
+
+        if (str_starts_with($content, "\xEF\xBB\xBF")) {
+            $content = substr($content, 3);
+        } elseif (str_starts_with($content, "\xFF\xFE")) {
+            $content = mb_convert_encoding(substr($content, 2), 'UTF-8', 'UTF-16LE');
+        } elseif (str_starts_with($content, "\xFE\xFF")) {
+            $content = mb_convert_encoding(substr($content, 2), 'UTF-8', 'UTF-16BE');
+        } elseif (! mb_check_encoding($content, 'UTF-8')) {
+            $content = mb_convert_encoding($content, 'UTF-8', 'Windows-1252');
+        }
+
+        $firstLine = (string) strtok($content, "\n");
+        $counts = [
+            ';' => substr_count($firstLine, ';'),
+            ',' => substr_count($firstLine, ','),
+            "\t" => substr_count($firstLine, "\t"),
+        ];
+        arsort($counts);
+        $delimiter = (string) array_key_first($counts);
+
+        $fh = fopen('php://temp', 'r+');
+        fwrite($fh, $content);
+        rewind($fh);
+
+        $rows = [];
+        while (($r = fgetcsv($fh, null, $delimiter, '"', '')) !== false) {
+            // Kembalikan sel yang diberi tanda petik pengaman saat ekspor CSV.
+            $rows[] = array_map(
+                fn ($v) => is_string($v) && preg_match("/^'[=+\\-@\\t\\r]/", $v) ? substr($v, 1) : $v,
+                $r
+            );
+        }
+        fclose($fh);
+
+        while ($rows && $this->isEmptyRow(end($rows))) {
+            array_pop($rows);
+        }
+
+        if (count($rows) - 1 > self::MAX_ROWS) {
+            throw new ImportException('Maksimal ' . self::MAX_ROWS . ' baris data per berkas. Pecah berkas menjadi beberapa bagian.');
+        }
 
         return $rows;
     }

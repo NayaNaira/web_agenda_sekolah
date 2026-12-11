@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 
 /**
- * Impor/ekspor Excel. Hanya Super Admin (dijaga middleware di route
+ * Impor (Excel/CSV) dan ekspor (Excel/CSV/PDF). Hanya Super Admin (dijaga middleware di route
  * dan dicek ulang di sini).
  */
 class ExcelController extends Controller
@@ -177,12 +177,21 @@ class ExcelController extends Controller
     }
 
     // -------------------------------------------------------------- TEMPLATE
-    public function template(string $resource)
+    // GET /admin/{resource}/template?format=xlsx|csv  (default: xlsx)
+    public function template(Request $request, string $resource)
     {
         $cfg = $this->resolve($resource);
         abort_unless(isset($cfg['import']), 404);
 
         $columns = $cfg['import']['columns'];
+
+        if (strtolower((string) $request->query('format')) === 'csv') {
+            return $this->csvResponse(
+                array_column($columns, 'header'),
+                [],
+                'template-' . Str::slug($cfg['title']) . '.csv'
+            );
+        }
 
         $guide = [['Kolom', 'Wajib diisi', 'Keterangan']];
         foreach ($columns as $col) {
@@ -234,28 +243,30 @@ class ExcelController extends Controller
         abort_unless(isset($cfg['import']), 404);
 
         $request->validate(
-            ['berkas' => ['required', 'file', 'mimes:xlsx', 'max:5120']],
+            ['berkas' => ['required', 'file', 'extensions:xlsx,csv', 'mimes:xlsx,csv,txt', 'max:5120']],
             [
-                'berkas.required' => 'Pilih berkas Excel terlebih dahulu.',
-                'berkas.mimes' => 'Berkas harus berformat .xlsx.',
+                'berkas.required' => 'Pilih berkas Excel atau CSV terlebih dahulu.',
+                'berkas.extensions' => 'Berkas harus berformat .xlsx atau .csv.',
+                'berkas.mimes' => 'Isi berkas tidak sesuai dengan format .xlsx atau .csv.',
                 'berkas.max' => 'Ukuran berkas maksimal 5 MB.',
             ]
         );
 
         $file = $request->file('berkas');
         $nama = $file->getClientOriginalName();
+        $format = strtolower($file->getClientOriginalExtension()) === 'csv' ? 'csv' : 'xlsx';
 
         try {
-            $res = (new ExcelImport($cfg))->run($file->getRealPath());
+            $res = (new ExcelImport($cfg))->run($file->getRealPath(), $format);
         } catch (ImportException $e) {
-            $this->catat('Impor', $cfg['title'], $nama, 0, 'Gagal', $e->getMessage());
+            $this->catat('Impor', $cfg['title'], $nama, 0, 'Gagal', $e->getMessage(), $format);
 
             return back()->with('error', $e->getMessage());
         } catch (\Throwable $e) {
             report($e);
-            $this->catat('Impor', $cfg['title'], $nama, 0, 'Gagal', 'Berkas tidak dapat dibaca.');
+            $this->catat('Impor', $cfg['title'], $nama, 0, 'Gagal', 'Berkas tidak dapat dibaca.', $format);
 
-            return back()->with('error', 'Berkas tidak dapat dibaca. Pastikan berformat .xlsx dan tidak rusak.');
+            return back()->with('error', 'Berkas tidak dapat dibaca. Pastikan berformat .xlsx atau .csv dan tidak rusak.');
         }
 
         $sukses = $res['created'] + $res['updated'];
@@ -266,7 +277,7 @@ class ExcelController extends Controller
             $ket .= ' Contoh: baris ' . $res['errors'][0][0] . ' — ' . $res['errors'][0][1];
         }
 
-        $this->catat('Impor', $cfg['title'], $nama, $sukses, $status, Str::limit($ket, 1000, ''));
+        $this->catat('Impor', $cfg['title'], $nama, $sukses, $status, Str::limit($ket, 1000, ''), $format);
 
         return redirect()->route('admin.crud.import', $resource)->with('import_result', $res);
     }

@@ -14,7 +14,7 @@
                     </div>
                 </details>
                 @if (isset($cfg['import']))
-                    <a class="btn" href="{{ route('admin.crud.import', $resource) }}">Impor Excel</a>
+                    <a class="btn" href="{{ route('admin.crud.import', $resource) }}">Impor</a>
                 @endif
             @endif
             @if ($canWrite)
