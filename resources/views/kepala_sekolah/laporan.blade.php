@@ -15,7 +15,7 @@
 
     {{-- ==================== KARTU FILTER PENYUSUNAN REKAP ==================== --}}
     <div class="bg-white rounded-2xl border border-slate-200/70 shadow-2xs p-5 sm:p-6 mb-6">
-        <form onsubmit="applyReportFilter(event)">
+        <form method="GET" action="{{ route('kepala-sekolah.laporan') }}">
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 {{-- Jenis laporan --}}
                 <div>
@@ -24,7 +24,7 @@
                     </label>
                     <div class="relative">
                         <select
-                            id="reportTypeSelect"
+                            id="reportTypeSelect" name="jenis"
                             onchange="updateTargetOptions()"
                             class="w-full appearance-none bg-[#F8FAFC] border border-slate-200/80 focus:border-[#0066FF] rounded-xl pl-4 pr-9 py-3 text-xs sm:text-sm font-medium text-slate-700 focus:outline-none cursor-pointer transition"
                         >
@@ -44,14 +44,10 @@
                     </label>
                     <div class="relative">
                         <select
-                            id="reportTargetSelect"
+                            id="reportTargetSelect" name="target"
                             class="w-full appearance-none bg-[#F8FAFC] border border-slate-200/80 focus:border-[#0066FF] rounded-xl pl-4 pr-9 py-3 text-xs sm:text-sm font-medium text-slate-700 focus:outline-none cursor-pointer transition"
                         >
-                            <option value="Seluruh kelas" selected>Seluruh kelas</option>
-                            <option value="X IPA 1">X IPA 1</option>
-                            <option value="X IPA 2">X IPA 2</option>
-                            <option value="X IPS 1">X IPS 1</option>
-                            <option value="XI IPA 1">XI IPA 1</option>
+                            <option value="Seluruh kelas" selected>Seluruh kelas</option>@foreach ($daftarKelas as $k)<option value="{{ $k }}">{{ $k }}</option>@endforeach
                         </select>
                         <svg class="w-3 h-3 text-slate-500 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                             <path d="M7 10l5 5 5-5z"/>
@@ -64,19 +60,7 @@
                     <label for="reportStartDateSelect" class="block text-xs font-bold text-slate-800 mb-2">
                         Tanggal mulai
                     </label>
-                    <div class="relative">
-                        <select
-                            id="reportStartDateSelect"
-                            class="w-full appearance-none bg-[#F8FAFC] border border-slate-200/80 focus:border-[#0066FF] rounded-xl pl-4 pr-9 py-3 text-xs sm:text-sm font-medium text-slate-700 focus:outline-none cursor-pointer transition"
-                        >
-                            <option value="1 November 2026" selected>1 November 2026</option>
-                            <option value="1 Oktober 2026">1 Oktober 2026</option>
-                            <option value="1 September 2026">1 September 2026</option>
-                        </select>
-                        <svg class="w-3 h-3 text-slate-500 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                            <path d="M7 10l5 5 5-5z"/>
-                        </svg>
-                    </div>
+                    <input type="date" id="reportStartDateSelect" name="dari" value="{{ $dari }}" class="w-full rounded-xl border border-slate-200/90 bg-white px-3 py-2.5 text-xs text-slate-600 font-medium focus:outline-none focus:border-[#0066FF]">
                 </div>
 
                 {{-- Tanggal akhir --}}
@@ -84,19 +68,7 @@
                     <label for="reportEndDateSelect" class="block text-xs font-bold text-slate-800 mb-2">
                         Tanggal akhir
                     </label>
-                    <div class="relative">
-                        <select
-                            id="reportEndDateSelect"
-                            class="w-full appearance-none bg-[#F8FAFC] border border-slate-200/80 focus:border-[#0066FF] rounded-xl pl-4 pr-9 py-3 text-xs sm:text-sm font-medium text-slate-700 focus:outline-none cursor-pointer transition"
-                        >
-                            <option value="24 November 2026" selected>24 November 2026</option>
-                            <option value="31 Oktober 2026">31 Oktober 2026</option>
-                            <option value="30 September 2026">30 September 2026</option>
-                        </select>
-                        <svg class="w-3 h-3 text-slate-500 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                            <path d="M7 10l5 5 5-5z"/>
-                        </svg>
-                    </div>
+                    <input type="date" id="reportEndDateSelect" name="sampai" value="{{ $sampai }}" class="w-full rounded-xl border border-slate-200/90 bg-white px-3 py-2.5 text-xs text-slate-600 font-medium focus:outline-none focus:border-[#0066FF]">
                 </div>
             </div>
 
@@ -245,48 +217,24 @@
 
     {{-- ==================== JAVASCRIPT INTERAKTIF ==================== --}}
     <script>
-        const classReportRows = [
-            { target: 'X IPA 1',  hadir: 720, izin: 12, sakit: 14, alpa: 10, persentase: '95,2%' },
-            { target: 'X IPA 2',  hadir: 733, izin: 8,  sakit: 10, alpa: 5,  persentase: '97,0%' },
-            { target: 'X IPS 1',  hadir: 714, izin: 14, sakit: 18, alpa: 10, persentase: '94,4%' },
-            { target: 'XI IPA 1', hadir: 740, izin: 6,  sakit: 6,  alpa: 4,  persentase: '97,9%' }
-        ];
+        const classReportRows = @json($laporanKelas);
 
-        const teacherReportRows = [
-            { target: 'Siti Rahmawati', hadir: 20, izin: 0, sakit: 0, alpa: 0, persentase: '100%' },
-            { target: 'Ahmad Fauzi',    hadir: 19, izin: 1, sakit: 0, alpa: 0, persentase: '95,2%' },
-            { target: 'Maya Putri',     hadir: 18, izin: 0, sakit: 1, alpa: 0, persentase: '100%' },
-            { target: 'Dedi Kurniawan', hadir: 20, izin: 1, sakit: 0, alpa: 0, persentase: '95,2%' }
-        ];
+        const teacherReportRows = @json($laporanGuru);
+        const JENIS = @json($jenis), TARGET = @json($target);
+        const EXPORT_URL = "{{ route('kepala-sekolah.laporan.unduh') }}";
+        const KELAS_LIST = @json($daftarKelas);
+        const GURU_LIST = @json($daftarGuru);
 
         function updateTargetOptions() {
             const type = document.getElementById('reportTypeSelect').value;
-            const targetSelect = document.getElementById('reportTargetSelect');
-
-            if (type === 'kelas') {
-                targetSelect.innerHTML = `
-                    <option value="Seluruh kelas" selected>Seluruh kelas</option>
-                    <option value="X IPA 1">X IPA 1</option>
-                    <option value="X IPA 2">X IPA 2</option>
-                    <option value="X IPS 1">X IPS 1</option>
-                    <option value="XI IPA 1">XI IPA 1</option>
-                `;
-            } else {
-                targetSelect.innerHTML = `
-                    <option value="Seluruh guru" selected>Seluruh guru</option>
-                    <option value="Siti Rahmawati">Siti Rahmawati</option>
-                    <option value="Ahmad Fauzi">Ahmad Fauzi</option>
-                    <option value="Maya Putri">Maya Putri</option>
-                    <option value="Dedi Kurniawan">Dedi Kurniawan</option>
-                `;
-            }
+            const sel = document.getElementById('reportTargetSelect');
+            const [semua, list] = type === 'kelas' ? ['Seluruh kelas', KELAS_LIST] : ['Seluruh guru', GURU_LIST];
+            sel.innerHTML = [semua, ...list].map(v => `<option value="${v}">${v}</option>`).join('');
         }
 
         function formatRangeLabel(startDate, endDate) {
-            if (startDate === '1 November 2026' && endDate === '24 November 2026') {
-                return '1–24 November 2026';
-            }
-            return `${startDate} – ${endDate}`;
+            const f = d => new Date(d + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+            return `${f(startDate)} – ${f(endDate)}`;
         }
 
         function applyReportFilter(event) {
@@ -363,24 +311,15 @@
         }
 
         function openExportModal(format) {
-            const startDate = document.getElementById('reportStartDateSelect').value;
-            const endDate = document.getElementById('reportEndDateSelect').value;
-            const rangeLabel = formatRangeLabel(startDate, endDate);
-
-            const titleEl = document.getElementById('exportModalTitle');
-            const descEl = document.getElementById('exportModalDesc');
-
-            if (format === 'pdf') {
-                titleEl.textContent = 'Laporan PDF siap';
-                descEl.textContent = `Pratinjau hasil ekspor kehadiran periode ${rangeLabel}. Pada prototipe, unduhan disimulasikan.`;
-            } else {
-                titleEl.textContent = 'Laporan Excel siap';
-                descEl.textContent = `Pratinjau rekap berformat Excel periode ${rangeLabel}. Pada prototipe, unduhan disimulasikan.`;
-            }
-
-            const modal = document.getElementById('exportReadyModal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
+            const p = new URLSearchParams({
+                format,
+                jenis: document.getElementById('reportTypeSelect').value,
+                target: document.getElementById('reportTargetSelect').value,
+                dari: document.getElementById('reportStartDateSelect').value,
+                sampai: document.getElementById('reportEndDateSelect').value,
+            });
+            const url = EXPORT_URL + '?' + p.toString();
+            if (format === 'pdf') window.open(url, '_blank'); else window.location.href = url;
         }
 
         function closeModal(modalId) {
@@ -402,6 +341,9 @@
         });
 
         document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('reportTypeSelect').value = JENIS;
+            updateTargetOptions();
+            if (TARGET) document.getElementById('reportTargetSelect').value = TARGET;
             applyReportFilter();
         });
     </script>

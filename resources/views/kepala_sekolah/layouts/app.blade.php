@@ -28,7 +28,7 @@
             <div>
                 {{-- Brand Logo --}}
                 <div class="px-5 pt-6 pb-5 border-b border-slate-100">
-                    <a href="{{ url('/kepala_sekolah') }}" class="flex items-center gap-2.5">
+                    <a href="{{ route('kepala-sekolah.dashboard') }}" class="flex items-center gap-2.5">
                         <span class="w-8 h-8 rounded-xl bg-[#EDF4FC] text-[#0066FF] flex items-center justify-center shrink-0">
                             <svg class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
@@ -48,8 +48,8 @@
                     <nav class="space-y-1">
                         {{-- Dashboard --}}
                         <a
-                            href="{{ url('/kepala_sekolah') }}"
-                            class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition {{ request()->is('kepala_sekolah') ? 'bg-[#EDF4FC] text-[#0066FF]' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}"
+                            href="{{ route('kepala-sekolah.dashboard') }}"
+                            class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition {{ request()->routeIs('kepala-sekolah.dashboard') ? 'bg-[#EDF4FC] text-[#0066FF]' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}"
                         >
                             <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <rect width="7" height="7" x="3" y="3" rx="1"/>
@@ -62,8 +62,8 @@
 
                         {{-- Monitoring Agenda --}}
                         <a
-                            href="{{ url('/kepala_sekolah/monitoring') }}"
-                            class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition {{ request()->is('kepala_sekolah/monitoring') ? 'bg-[#EDF4FC] text-[#0066FF]' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}"
+                            href="{{ route('kepala-sekolah.monitoring') }}"
+                            class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition {{ request()->routeIs('kepala-sekolah.monitoring') ? 'bg-[#EDF4FC] text-[#0066FF]' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}"
                         >
                             <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <path d="M3 3v18h18"/>
@@ -76,8 +76,8 @@
 
                         {{-- Rekap seluruh kelas --}}
                         <a
-                            href="{{ url('/kepala_sekolah/rekap_kelas') }}"
-                            class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition {{ request()->is('kepala_sekolah/rekap_kelas') ? 'bg-[#EDF4FC] text-[#0066FF]' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}"
+                            href="{{ route('kepala-sekolah.rekap-kelas') }}"
+                            class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition {{ request()->routeIs('kepala-sekolah.rekap-kelas') ? 'bg-[#EDF4FC] text-[#0066FF]' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}"
                         >
                             <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <path d="M3 3v18h18"/>
@@ -90,8 +90,8 @@
 
                         {{-- Rekap guru --}}
                         <a
-                            href="{{ url('/kepala_sekolah/rekap_guru') }}"
-                            class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition {{ request()->is('kepala_sekolah/rekap_guru') ? 'bg-[#EDF4FC] text-[#0066FF]' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}"
+                            href="{{ route('kepala-sekolah.rekap-guru') }}"
+                            class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition {{ request()->routeIs('kepala-sekolah.rekap-guru') ? 'bg-[#EDF4FC] text-[#0066FF]' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}"
                         >
                             <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
@@ -104,8 +104,8 @@
 
                         {{-- Laporan & ekspor --}}
                         <a
-                            href="{{ url('/kepala_sekolah/laporan') }}"
-                            class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition {{ request()->is('kepala_sekolah/laporan') ? 'bg-[#EDF4FC] text-[#0066FF]' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}"
+                            href="{{ route('kepala-sekolah.laporan') }}"
+                            class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition {{ request()->routeIs('kepala-sekolah.laporan*') ? 'bg-[#EDF4FC] text-[#0066FF]' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}"
                         >
                             <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
@@ -136,7 +136,7 @@
                 </div>
 
                 <a
-                    href="{{ url('/') }}"
+                    href="#" onclick="event.preventDefault(); document.getElementById('logoutForm').submit();"
                     class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-500 hover:bg-slate-50 hover:text-slate-800 transition"
                 >
                     <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -148,6 +148,7 @@
                 </a>
             </div>
         </aside>
+        <form id="logoutForm" action="{{ route('logout') }}" method="POST" class="hidden">@csrf</form>
 
         {{-- ==================== AREA KONTEN UTAMA ==================== --}}
         <div class="flex-1 min-w-0 flex flex-col">

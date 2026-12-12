@@ -9,7 +9,7 @@
             Presensi siswa per jam
         </h1>
         <p id="presensiPageSubtitle" class="text-xs sm:text-sm text-slate-500 mt-1">
-            Matematika &middot; X IPA 1 &middot; Jam ke-1&ndash;2 &middot; Siti Rahmawati
+            Matematika &middot; X IPA 1 &middot; Jam ke-1&ndash;2 &middot; {{ $guru->nama_guru }}
         </p>
     </div>
 
@@ -23,12 +23,7 @@
                     onchange="handlePresensiClassChange()"
                     aria-label="Pilih kelas"
                     class="appearance-none bg-transparent font-bold text-xs sm:text-[13px] text-slate-900 pr-5 focus:outline-none cursor-pointer"
-                >
-                    <option value="X IPA 1" selected>Kelas X IPA 1</option>
-                    <option value="XI IPA 2">Kelas XI IPA 2</option>
-                    <option value="XII IPA 1">Kelas XII IPA 1</option>
-                    <option value="X IPA 2">Kelas X IPA 2</option>
-                </select>
+                >@foreach ($rosters->keys() as $x)<option value="{{ $x }}">Kelas {{ $x }}</option>@endforeach</select>
                 <svg class="w-3 h-3 text-slate-500 absolute right-0 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="currentColor">
                     <path d="M7 10l5 5 5-5z"/>
                 </svg>
@@ -41,7 +36,7 @@
                     onclick="openPresensiDatePicker()"
                     class="inline-flex items-center gap-1.5 text-xs sm:text-[13px] font-medium text-slate-500 hover:text-slate-800 transition cursor-pointer"
                 >
-                    <span id="presensiDateDisplay">24 November 2026</span>
+                    <span id="presensiDateDisplay">{{ $tglPendek }}</span>
                     <svg class="w-3 h-3 text-slate-400" viewBox="0 0 24 24" fill="currentColor">
                         <path d="M7 10l5 5 5-5z"/>
                     </svg>
@@ -49,7 +44,7 @@
                 <input
                     id="presensiDateInput"
                     type="date"
-                    value="2026-11-24"
+                    value="{{ $tanggal }}"
                     onchange="syncPresensiDate()"
                     class="sr-only"
                 >
@@ -62,12 +57,7 @@
                     onchange="updatePresensiSubtitle()"
                     aria-label="Pilih jam pelajaran"
                     class="appearance-none bg-transparent text-xs sm:text-[13px] font-medium text-slate-500 hover:text-slate-800 pr-4 focus:outline-none cursor-pointer"
-                >
-                    <option value="Jam ke-1–2 · 07.00–08.30" selected>Jam ke-1&ndash;2 &middot; 07.00&ndash;08.30</option>
-                    <option value="Jam ke-3–4 · 08.30–10.00">Jam ke-3&ndash;4 &middot; 08.30&ndash;10.00</option>
-                    <option value="Jam ke-5–6 · 10.15–11.45">Jam ke-5&ndash;6 &middot; 10.15&ndash;11.45</option>
-                    <option value="Jam ke-7–8 · 13.00–14.30">Jam ke-7&ndash;8 &middot; 13.00&ndash;14.30</option>
-                </select>
+                >@foreach ($daftar as $d)<option value="{{ $d["jam"] }}">{{ $d["jam"] }} · {{ $d["kelas"] }}</option>@endforeach</select>
             </div>
         </div>
 
@@ -288,7 +278,7 @@
 
             <div class="mt-7 flex flex-col sm:flex-row gap-2.5">
                 <a
-                    href="{{ url('/guru_pengajar/riwayat_agenda') }}"
+                    href="{{ route('guru.riwayat') }}"
                     class="w-full sm:w-44 py-3 px-4 rounded-xl bg-[#EDF4FC] hover:bg-blue-100/80 text-[#0066FF] font-semibold text-xs sm:text-sm text-center transition"
                 >
                     Riwayat agenda
@@ -332,12 +322,7 @@
             });
         }
 
-        const classRosters = {
-            'X IPA 1': buildClassRoster('0102456', { 3: 'I', 4: 'S', 5: 'A' }),
-            'XI IPA 2': buildClassRoster('0102457', { 1: 'I', 8: 'S' }),
-            'XII IPA 1': buildClassRoster('0102458', { 2: 'S' }),
-            'X IPA 2': buildClassRoster('0102459', { 4: 'I', 11: 'A' }),
-        };
+        const classRosters = @json((object) $rosters->all());
 
         let currentStudentPage = 1;
         const studentsPerPage = 6;
@@ -345,7 +330,7 @@
 
         function getActiveRoster() {
             const className = document.getElementById('presensiClassSelect').value;
-            return classRosters[className] || classRosters['X IPA 1'];
+            return classRosters[className] || [];
         }
 
         function openPresensiDatePicker() {
@@ -372,7 +357,7 @@
             const subject = document.getElementById('presensiSubjectSelect').value || 'Matematika';
 
             document.getElementById('presensiPageSubtitle').textContent =
-                `${subject} \u00B7 ${className} \u00B7 ${slotRaw} \u00B7 Siti Rahmawati`;
+                `${subject} \u00B7 ${className} \u00B7 ${slotRaw} \u00B7 {{ $guru->nama_guru }}`;
         }
 
         function handlePresensiClassChange() {
@@ -506,7 +491,7 @@
             return counts;
         }
 
-        function saveStudentAttendance() {
+        function showAttendanceSavedModal() {
             const className = document.getElementById('presensiClassSelect').value;
             const dateText = document.getElementById('presensiDateDisplay').textContent;
             const slotRaw = document.getElementById('presensiSlotSelect').value.split('·')[0].trim();
@@ -560,8 +545,23 @@
         });
 
         document.addEventListener('DOMContentLoaded', function () {
+            updatePresensiSubtitle();
             renderStudentAttendanceTable();
             updateAttendanceSummaryCounters();
         });
+    </script>
+    <script>
+
+const AGENDA_BY_KELAS = @json($agendaByKelas);
+const STATUS_NAMA = { H: 'Hadir', I: 'Izin', S: 'Sakit', A: 'Alpa' };
+async function saveStudentAttendance() {
+    const kelas = document.getElementById('presensiClassSelect').value;
+    const idAgenda = AGENDA_BY_KELAS[kelas];
+    if (!idAgenda) return showPresensiToast('Isi agenda kelas ini dulu sebelum mencatat presensi.');
+    const res = await api(AGENDA_URL + '/' + idAgenda + '/presensi', 'POST', {
+        presensi: getActiveRoster().map(s => ({ id_siswa: s.id, status: STATUS_NAMA[s.status] })) });
+    if (!res.ok) return showPresensiToast(res.msg);
+    showAttendanceSavedModal();
+}
     </script>
 @endsection

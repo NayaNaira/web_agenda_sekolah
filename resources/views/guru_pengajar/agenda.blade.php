@@ -48,14 +48,14 @@
                                 onclick="openAgendaDatePicker()"
                                 class="w-full text-left bg-white hover:bg-slate-50/70 border border-slate-200/90 focus:border-[#0066FF] rounded-xl px-4 py-3 pr-10 text-xs sm:text-sm text-slate-600 font-medium focus:outline-none cursor-pointer transition"
                             >
-                                <span id="agendaDateDisplay">24 November 2026</span>
+                                <span id="agendaDateDisplay">{{ $tglPendek }}</span>
                             </button>
                             <input
                                 id="agendaDateInput"
                                 type="date"
-                                value="2026-11-24"
+                                value="{{ $tanggal }}"
                                 required
-                                onchange="syncAgendaDateSummary()"
+                                onchange="location.href='?tanggal='+this.value"
                                 class="sr-only"
                             >
                             <svg class="w-3 h-3 text-slate-400 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="currentColor">
@@ -72,14 +72,10 @@
                         <div class="relative">
                             <select
                                 id="agendaClassSlotSelect"
-                                onchange="syncAgendaClassSummary()"
+                                onchange="pilihJadwal()"
                                 class="w-full appearance-none bg-white hover:bg-slate-50/70 border border-slate-200/90 focus:border-[#0066FF] rounded-xl px-4 py-3 pr-10 text-xs sm:text-sm text-slate-600 font-medium focus:outline-none cursor-pointer transition"
-                            >
-                                <option value="x-ipa-1" selected>X IPA 1 &middot; Jam ke-1&ndash;2</option>
-                                <option value="xi-ipa-2">XI IPA 2 &middot; Jam ke-3&ndash;4</option>
-                                <option value="xii-ipa-1">XII IPA 1 &middot; Jam ke-5&ndash;6</option>
-                                <option value="x-ipa-2">X IPA 2 &middot; Jam ke-7&ndash;8</option>
-                            </select>
+                            >@php $pilih = $opsiJadwal->firstWhere('id', $jadwalDipilih) ?? $opsiJadwal->firstWhere('hari', $hariTanggal); @endphp
+@forelse ($opsiJadwal as $o)<option value="{{ $o['id'] }}" data-hari="{{ $o['hari'] }}" data-mapel="{{ $o['mapel'] }}" @selected($pilih && $pilih['id'] === $o['id'])>{{ $o['kelas'] }}/ Jam ke-{{ $o['jam'] }}</option>@empty<option value="">Belum ada jadwal aktif</option>@endforelse</select>
                             <svg class="w-3 h-3 text-slate-400 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="currentColor">
                                 <path d="M7 10l5 5 5-5z"/>
                             </svg>
@@ -97,7 +93,7 @@
                         <input
                             id="agendaSubjectInput"
                             type="text"
-                            value="Matematika"
+                            value="{{ $pilih["mapel"] ?? "" }}"
                             required
                             class="w-full bg-white border border-slate-200/90 focus:border-[#0066FF] rounded-xl px-4 py-3 text-xs sm:text-sm text-slate-600 font-medium focus:outline-none transition"
                         >
@@ -111,7 +107,7 @@
                         <input
                             id="agendaTeacherInput"
                             type="text"
-                            value="Siti Rahmawati"
+                            value="{{ $guru->nama_guru }}"
                             oninput="syncTeacherSummary()"
                             class="w-full bg-white border border-slate-200/90 focus:border-[#0066FF] rounded-xl px-4 py-3 text-xs sm:text-sm text-slate-600 font-medium focus:outline-none transition"
                         >
@@ -126,7 +122,7 @@
                     <input
                         id="agendaTopicInput"
                         type="text"
-                        value="Sistem persamaan linear dua variabel"
+                        value=""
                         placeholder="Tuliskan materi pembelajaran yang diajarkan..."
                         required
                         class="w-full bg-white border border-slate-200/90 focus:border-[#0066FF] rounded-xl px-4 py-3 text-xs sm:text-sm text-slate-600 placeholder:text-slate-400 focus:outline-none transition"
@@ -253,7 +249,7 @@
 
                 <div>
                     <p id="summaryDateTitle" class="font-bold text-slate-900">
-                        Selasa, 24 November 2026
+                        {{ $hariIni }}
                     </p>
                     <p id="summaryTimeMeta" class="text-xs text-slate-400 mt-1">
                         07.00&ndash;08.30 WIB &middot; 2 jam pelajaran
@@ -265,7 +261,7 @@
                         Pencatat agenda
                     </p>
                     <p id="summaryTeacherMeta" class="text-xs text-slate-400 mt-1">
-                        Siti Rahmawati &middot; Guru Pengajar
+                        {{ $guru->nama_guru }} &middot; Guru Pengajar
                     </p>
                 </div>
             </div>
@@ -389,7 +385,7 @@
                 </button>
 
                 <a
-                    href="{{ url('/guru_pengajar/riwayat_agenda') }}"
+                    href="{{ route('guru.riwayat') }}"
                     class="w-full sm:w-56 py-3 px-5 rounded-xl bg-[#0066FF] hover:bg-[#0052CC] text-white font-semibold text-xs sm:text-sm text-center shadow-xs transition"
                 >
                     Buka riwayat agenda &rarr;
@@ -405,28 +401,7 @@
             'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
         ];
 
-        const classSlotMap = {
-            'x-ipa-1': {
-                kelas: 'Kelas X IPA 1',
-                meta: '36 siswa · Ruang 101',
-                waktu: '07.00–08.30 WIB'
-            },
-            'xi-ipa-2': {
-                kelas: 'Kelas XI IPA 2',
-                meta: '35 siswa · Ruang 202',
-                waktu: '08.30–10.00 WIB'
-            },
-            'xii-ipa-1': {
-                kelas: 'Kelas XII IPA 1',
-                meta: '36 siswa · Ruang 301',
-                waktu: '10.15–11.45 WIB'
-            },
-            'x-ipa-2': {
-                kelas: 'Kelas X IPA 2',
-                meta: '35 siswa · Ruang 102',
-                waktu: '13.00–14.30 WIB'
-            }
-        };
+        const classSlotMap = @json((object) $slots->all());
 
         let selectedHoursCount = 2;
 
@@ -456,7 +431,7 @@
 
         function syncAgendaClassSummary() {
             const key = document.getElementById('agendaClassSlotSelect').value;
-            const info = classSlotMap[key] || classSlotMap['x-ipa-1'];
+            const info = classSlotMap[key] || { kelas: '-', meta: '-', waktu: '-' };
 
             document.getElementById('summaryClassTitle').textContent = info.kelas;
             document.getElementById('summaryClassMeta').textContent = info.meta;
@@ -465,7 +440,7 @@
         }
 
         function syncTeacherSummary() {
-            const teacher = document.getElementById('agendaTeacherInput').value.trim() || 'Siti Rahmawati';
+            const teacher = document.getElementById('agendaTeacherInput').value.trim() || '{{ $guru->nama_guru }}';
             document.getElementById('summaryTeacherMeta').textContent = `${teacher} \u00B7 Guru Pengajar`;
         }
 
@@ -527,7 +502,7 @@
             document.getElementById('uploadPlaceholder').classList.remove('hidden');
         }
 
-        function handleSaveDraft() {
+        function showDraftSavedModal() {
             const classTitle = document.getElementById('summaryClassTitle').textContent;
             const topic = document.getElementById('agendaTopicInput').value.trim() || 'Materi belum diisi';
 
@@ -539,7 +514,7 @@
             });
         }
 
-        function handleSaveAndNextPresensi(event) {
+        function showAgendaSavedModal(event) {
             event.preventDefault();
             const classTitle = document.getElementById('summaryClassTitle').textContent;
             const dateTitle = document.getElementById('summaryDateTitle').textContent;
@@ -596,7 +571,7 @@
                         Tutup
                     </button>
                     <a
-                        href="{{ url('/guru_pengajar/presensi_siswa') }}"
+                        href="{{ route('guru.presensi') }}"
                         class="flex-1 py-3 px-5 rounded-xl bg-[#0066FF] hover:bg-[#0052CC] text-white font-semibold text-xs sm:text-sm text-center shadow-xs transition"
                     >
                         Lanjut presensi &rarr;
@@ -639,11 +614,62 @@
             }
         }
 
+        document.addEventListener('DOMContentLoaded', () => { pilihJadwal(); });
         document.addEventListener('keydown', function (event) {
             if (event.key === 'Escape') {
                 closeModal('agendaNotifyModal');
                 closeModal('relatedAgendaModal');
             }
         });
+    </script>
+    <script>
+const TANGGAL = "{{ $tanggal }}";
+
+async function simpanAgendaServer(draf) {
+    const sel = document.getElementById('agendaClassSlotSelect').value;
+    const slot = classSlotMap[sel] || {};
+    const body = { tanggal: document.getElementById('agendaDateInput').value,
+        materi: document.getElementById('agendaTopicInput').value.trim(), draf };
+    const res = slot.agendaId
+        ? await api(AGENDA_URL + '/' + slot.agendaId, 'PUT', body)
+        : await api(AGENDA_URL, 'POST', { ...body, id_jadwal: Number(sel) });
+    if (res.ok && !slot.agendaId) { slot.agendaId = res.data.id; classSlotMap[sel] = slot; }
+    const f = document.getElementById('agendaAttachmentInput').files[0];
+    if (res.ok && f) {
+        const fd = new FormData(); fd.append('file', f);
+        const up = await apiForm(AGENDA_URL + '/' + slot.agendaId + '/lampiran', fd);
+        if (!up.ok) return { ok: false, msg: 'Agenda tersimpan, tapi lampiran gagal: ' + up.msg };
+    }
+    return res;
+}
+async function handleSaveDraft() {
+    const res = await simpanAgendaServer(true);
+    if (!res.ok) return showNotificationModal({ type: 'warning', title: 'Draf belum tersimpan', message: res.msg, showNextPresensi: false });
+    showDraftSavedModal();
+}
+async function handleSaveAndNextPresensi(event) {
+    event.preventDefault();
+    const res = await simpanAgendaServer(false);
+    if (!res.ok) return showNotificationModal({ type: 'warning', title: 'Agenda belum tersimpan', message: res.msg, showNextPresensi: false });
+    showAgendaSavedModal(event);
+}
+    </script>
+    <script>
+const HARI_NAMA = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+function pilihJadwal() {
+    const opt = document.getElementById('agendaClassSlotSelect').selectedOptions[0];
+    if (!opt || !opt.value) return;
+    const d = new Date(document.getElementById('agendaDateInput').value + 'T00:00:00');
+    if (HARI_NAMA[d.getDay()] !== opt.dataset.hari) {
+        // lompat ke tanggal terakhir (hari ini atau sebelumnya) yang harinya cocok dengan jadwal
+        const t = new Date(); t.setHours(0, 0, 0, 0);
+        while (HARI_NAMA[t.getDay()] !== opt.dataset.hari) t.setDate(t.getDate() - 1);
+        const p = n => String(n).padStart(2, '0');
+        location.href = `?tanggal=${t.getFullYear()}-${p(t.getMonth() + 1)}-${p(t.getDate())}&jadwal=${opt.value}`;
+        return;
+    }
+    document.getElementById('agendaSubjectInput').value = opt.dataset.mapel;
+    syncAgendaClassSummary();
+}
     </script>
 @endsection

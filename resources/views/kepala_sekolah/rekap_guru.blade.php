@@ -16,14 +16,12 @@
     {{-- ==================== 3 KARTU RINGKASAN ==================== --}}
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
         <div class="bg-[#EDF4FC]/85 rounded-xl px-5 py-3.5 flex items-center">
-            <p class="text-xs sm:text-[13px] font-bold text-[#0066FF]">
-                64 guru
+            <p id="statTeacherCountLabel" class="text-xs sm:text-[13px] font-bold text-[#0066FF]">0 guru
             </p>
         </div>
 
         <div class="bg-[#EDF4FC]/85 rounded-xl px-5 py-3.5 flex items-center">
-            <p class="text-xs sm:text-[13px] font-bold text-[#0066FF]">
-                93,8% hadir hari ini
+            <p id="statTeacherPctLabel" class="text-xs sm:text-[13px] font-bold text-[#0066FF]">0% kehadiran
             </p>
         </div>
 
@@ -66,13 +64,7 @@
                         aria-label="Filter kelas"
                         class="w-full sm:w-auto appearance-none bg-[#EDF4FC] hover:bg-blue-100/70 text-[#0052CC] font-semibold text-xs sm:text-sm rounded-xl pl-4 pr-9 py-2.5 focus:outline-none cursor-pointer transition"
                     >
-                        <option value="">Semua kelas</option>
-                        <option value="X IPA 1">X IPA 1</option>
-                        <option value="X IPA 2">X IPA 2</option>
-                        <option value="X IPS 1">X IPS 1</option>
-                        <option value="XI IPA 1">XI IPA 1</option>
-                        <option value="XI IPA 2">XI IPA 2</option>
-                        <option value="XI IPS 1">XI IPS 1</option>
+                        <option value="">Semua kelas</option><optgroup label="Per angkatan">@foreach ($daftarTingkat as $t)<option value="tingkat:{{ $t }}">Kelas {{ $t }}</option>@endforeach</optgroup><optgroup label="Per kelas">@foreach ($daftarKelas as $k)<option value="{{ $k }}">{{ $k }}</option>@endforeach</optgroup>
                     </select>
                     <svg class="w-3 h-3 text-[#0052CC] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                         <path d="M7 10l5 5 5-5z"/>
@@ -80,21 +72,7 @@
                 </div>
 
                 {{-- Filter Dropdown: Bulan --}}
-                <div class="relative">
-                    <select
-                        id="filterTeacherMonth"
-                        onchange="handleTeacherRecapFilter()"
-                        aria-label="Filter bulan"
-                        class="w-full sm:w-auto appearance-none bg-[#EDF4FC] hover:bg-blue-100/70 text-[#0052CC] font-semibold text-xs sm:text-sm rounded-xl pl-4 pr-9 py-2.5 focus:outline-none cursor-pointer transition"
-                    >
-                        <option value="November 2026" selected>November 2026</option>
-                        <option value="Oktober 2026">Oktober 2026</option>
-                        <option value="September 2026">September 2026</option>
-                    </select>
-                    <svg class="w-3 h-3 text-[#0052CC] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                        <path d="M7 10l5 5 5-5z"/>
-                    </svg>
-                </div>
+                <form method="GET" class="flex flex-wrap items-center gap-2"><input type="date" name="dari" value="{{ $dari }}" aria-label="Dari tanggal" class="rounded-xl border border-slate-200/90 bg-white px-3 py-2.5 text-xs text-slate-600 font-medium focus:outline-none focus:border-[#0066FF]"><span class="text-xs text-slate-400">s.d.</span><input type="date" name="sampai" value="{{ $sampai }}" aria-label="Sampai tanggal" class="rounded-xl border border-slate-200/90 bg-white px-3 py-2.5 text-xs text-slate-600 font-medium focus:outline-none focus:border-[#0066FF]"><button type="submit" class="rounded-xl bg-[#0066FF] hover:bg-[#0052CC] text-white px-4 py-2.5 text-xs font-bold transition">Terapkan</button></form><input type="hidden" id="filterTeacherMonth" value="">
             </div>
 
             {{-- Info Jumlah Data Kanan Atas --}}
@@ -213,54 +191,32 @@
 
     {{-- ==================== JAVASCRIPT INTERAKTIF ==================== --}}
     <script>
-        const teacherRecapData = [
-            // November 2026 (24 data)
-            { id: 1,  nama: 'Siti Rahmawati',   bulan: 'November 2026', kelas: 'X IPA 1',  mapel: 'Matematika',       hadir: 20, izin: 0, sakit: 0, belum: 0, persentase: '100%',  catatan: 'Seluruh jam mengajar terlaksana sesuai jadwal dan agenda terisi lengkap.' },
-            { id: 2,  nama: 'Ahmad Fauzi',      bulan: 'November 2026', kelas: 'X IPA 2',  mapel: 'Fisika',           hadir: 19, izin: 1, sakit: 0, belum: 0, persentase: '95,2%', catatan: '1 kali izin dinas MGMP dengan tugas terstruktur untuk siswa.' },
-            { id: 3,  nama: 'Maya Putri',       bulan: 'November 2026', kelas: 'X IPS 1',  mapel: 'Bahasa Indonesia', hadir: 18, izin: 0, sakit: 1, belum: 0, persentase: '100%',  catatan: '1 kali sakit namun materi dan tugas tetap dikirimkan via guru piket.' },
-            { id: 4,  nama: 'Dedi Kurniawan',   bulan: 'November 2026', kelas: 'XI IPA 1', mapel: 'Bahasa Indonesia', hadir: 20, izin: 1, sakit: 0, belum: 0, persentase: '95,2%', catatan: '1 kali izin tugas pembinaan lomba debat tingkat provinsi.' },
-            { id: 5,  nama: 'Lestari',          bulan: 'November 2026', kelas: 'XI IPA 2', mapel: 'Biologi',          hadir: 19, izin: 0, sakit: 0, belum: 0, persentase: '100%',  catatan: 'Keterlaksanaan praktikum dan teori mencapai 100%.' },
-            { id: 6,  nama: 'Agus Hidayat',     bulan: 'November 2026', kelas: 'XI IPS 1', mapel: 'Kimia',            hadir: 18, izin: 1, sakit: 0, belum: 0, persentase: '95,2%', catatan: '1 kali izin tugas pelatihan laboratorium.' },
+        const teacherRecapData = @json($guruRows);
 
-            { id: 7,  nama: 'Rina Kusuma',      bulan: 'November 2026', kelas: 'X IPA 1',  mapel: 'Kimia',            hadir: 20, izin: 0, sakit: 0, belum: 0, persentase: '100%',  catatan: 'Hadir penuh pada seluruh pertemuan.' },
-            { id: 8,  nama: 'Hendra Wijaya',    bulan: 'November 2026', kelas: 'XI IPA 2', mapel: 'Biologi',          hadir: 19, izin: 0, sakit: 1, belum: 0, persentase: '95,0%', catatan: '1 kali sakit dengan penugasan mandiri.' },
-            { id: 9,  nama: 'Maya Sari',        bulan: 'November 2026', kelas: 'X IPA 1',  mapel: 'Bahasa Inggris',   hadir: 20, izin: 0, sakit: 0, belum: 0, persentase: '100%',  catatan: 'Seluruh sesi speaking dan listening terlaksana.' },
-            { id: 10, nama: 'Bambang Sutrisno', bulan: 'November 2026', kelas: 'X IPS 1',  mapel: 'Sejarah',          hadir: 18, izin: 1, sakit: 0, belum: 1, persentase: '90,0%', catatan: '1 kali izin rapat dinas, 1 sesi menunggu konfirmasi.' },
-            { id: 11, nama: 'Dewi Lestari',     bulan: 'November 2026', kelas: 'X IPA 2',  mapel: 'Bahasa Indonesia', hadir: 20, izin: 0, sakit: 0, belum: 0, persentase: '100%',  catatan: 'Hadir penuh sesuai jadwal.' },
-            { id: 12, nama: 'Nurhayati',        bulan: 'November 2026', kelas: 'XI IPA 1', mapel: 'Matematika',       hadir: 19, izin: 1, sakit: 0, belum: 0, persentase: '95,0%', catatan: '1 kali izin tugas workshop kurikulum.' },
-
-            { id: 13, nama: 'Rizky Ramadhan',   bulan: 'November 2026', kelas: 'XI IPS 1', mapel: 'Ekonomi',          hadir: 20, izin: 0, sakit: 0, belum: 0, persentase: '100%',  catatan: 'Pembelajaran berjalan aktif dan tepat waktu.' },
-            { id: 14, nama: 'Sri Wahyuni',      bulan: 'November 2026', kelas: 'X IPS 1',  mapel: 'Sosiologi',        hadir: 19, izin: 0, sakit: 1, belum: 0, persentase: '95,0%', catatan: '1 kali sakit ringan dengan tugas terlampir.' },
-            { id: 15, nama: 'Taufik Hidayat',   bulan: 'November 2026', kelas: 'XI IPA 1', mapel: 'Penjasorkes',      hadir: 20, izin: 0, sakit: 0, belum: 0, persentase: '100%',  catatan: 'Seluruh jam praktik lapangan terlaksana.' },
-            { id: 16, nama: 'Indah Permata',    bulan: 'November 2026', kelas: 'X IPA 2',  mapel: 'Seni Budaya',      hadir: 19, izin: 1, sakit: 0, belum: 0, persentase: '95,0%', catatan: '1 kali izin mendampingi lomba seni.' },
-            { id: 17, nama: 'Yusuf Maulana',    bulan: 'November 2026', kelas: 'XI IPA 2', mapel: 'Informatika',      hadir: 20, izin: 0, sakit: 0, belum: 0, persentase: '100%',  catatan: 'Praktikum di lab komputer berjalan 100%.' },
-            { id: 18, nama: 'Fitri Handayani',  bulan: 'November 2026', kelas: 'X IPA 1',  mapel: 'PKn',              hadir: 19, izin: 0, sakit: 0, belum: 1, persentase: '95,0%', catatan: '1 sesi belum terkonfirmasi oleh ketua kelas.' },
-
-            { id: 19, nama: 'Eko Prasetyo',     bulan: 'November 2026', kelas: 'XI IPS 1', mapel: 'Geografi',         hadir: 20, izin: 0, sakit: 0, belum: 0, persentase: '100%',  catatan: 'Hadir penuh sesuai jadwal.' },
-            { id: 20, nama: 'Nadia Kartika',    bulan: 'November 2026', kelas: 'X IPS 1',  mapel: 'Bahasa Inggris',   hadir: 19, izin: 1, sakit: 0, belum: 0, persentase: '95,0%', catatan: '1 kali izin kegiatan MGMP.' },
-            { id: 21, nama: 'Arif Budiman',     bulan: 'November 2026', kelas: 'XI IPA 1', mapel: 'Fisika',           hadir: 20, izin: 0, sakit: 0, belum: 0, persentase: '100%',  catatan: 'Semua pertemuan berjalan baik.' },
-            { id: 22, nama: 'Ratih Puspita',    bulan: 'November 2026', kelas: 'X IPA 2',  mapel: 'Prakarya',         hadir: 19, izin: 0, sakit: 1, belum: 0, persentase: '95,0%', catatan: '1 kali sakit dengan tugas proyek mandiri.' },
-            { id: 23, nama: 'Bagus Santoso',    bulan: 'November 2026', kelas: 'XI IPS 1', mapel: 'Sejarah',          hadir: 20, izin: 0, sakit: 0, belum: 0, persentase: '100%',  catatan: 'Hadir penuh.' },
-            { id: 24, nama: 'Wulan Dari',       bulan: 'November 2026', kelas: 'X IPA 1',  mapel: 'Bimbingan Konseling', hadir: 20, izin: 0, sakit: 0, belum: 0, persentase: '100%', catatan: 'Layanan konseling kelas terlaksana sesuai jadwal.' },
-
-            // Oktober 2026
-            { id: 25, nama: 'Siti Rahmawati',   bulan: 'Oktober 2026',  kelas: 'X IPA 1',  mapel: 'Matematika',       hadir: 22, izin: 0, sakit: 0, belum: 0, persentase: '100%',  catatan: 'Kehadiran penuh bulan Oktober 2026.' },
-            { id: 26, nama: 'Ahmad Fauzi',      bulan: 'Oktober 2026',  kelas: 'X IPA 2',  mapel: 'Fisika',           hadir: 21, izin: 1, sakit: 0, belum: 0, persentase: '95,5%', catatan: '1 kali izin tugas luar.' },
-
-            // September 2026
-            { id: 27, nama: 'Maya Putri',       bulan: 'September 2026', kelas: 'X IPS 1', mapel: 'Bahasa Indonesia', hadir: 20, izin: 0, sakit: 0, belum: 0, persentase: '100%',  catatan: 'Kehadiran penuh bulan September 2026.' }
-        ];
+        const PERIODE = @json($labelRentang);
+        function cocokKelas(item, pilih) {
+            if (!pilih) return true;
+            if (pilih.startsWith('tingkat:')) return (item.tingkat || []).includes(pilih.slice(8));
+            return String(item.kelas).split(',').map(k => k.trim()).includes(pilih);
+        }
 
         const ITEMS_PER_PAGE = 6;
         let currentPage = 1;
         let filteredTeachers = [];
+
+        function updateTeacherStats() {
+            const h = filteredTeachers.reduce((a, t) => a + t.hadir, 0);
+            const total = filteredTeachers.reduce((a, t) => a + t.hadir + t.izin + t.sakit + t.belum, 0);
+            document.getElementById('statTeacherCountLabel').textContent = `${filteredTeachers.length} guru`;
+            document.getElementById('statTeacherPctLabel').textContent = (total ? (h / total * 100).toFixed(1).replace('.', ',').replace(/,0$/, '') : '0') + '% kehadiran';
+        }
 
         function handleTeacherRecapFilter() {
             const query = document.getElementById('searchTeacherRecapInput').value.trim().toLowerCase();
             const selectedClass = document.getElementById('filterTeacherClass').value;
             const selectedMonth = document.getElementById('filterTeacherMonth').value;
 
-            document.getElementById('statTeacherPeriodLabel').textContent = `Periode ${selectedMonth}`;
+            document.getElementById('statTeacherPeriodLabel').textContent = `Periode ${PERIODE}`;
 
             filteredTeachers = teacherRecapData.filter((item) => {
                 const matchQuery = !query ||
@@ -268,12 +224,13 @@
                     item.mapel.toLowerCase().includes(query) ||
                     item.kelas.toLowerCase().includes(query);
 
-                const matchClass = !selectedClass || item.kelas === selectedClass;
+                const matchClass = cocokKelas(item, selectedClass);
                 const matchMonth = !selectedMonth || item.bulan === selectedMonth;
 
                 return matchQuery && matchClass && matchMonth;
             });
 
+            updateTeacherStats();
             currentPage = 1;
             renderTeacherRecapTable();
         }

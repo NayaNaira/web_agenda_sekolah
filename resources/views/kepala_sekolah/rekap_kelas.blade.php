@@ -16,8 +16,7 @@
     {{-- ==================== 3 KARTU RINGKASAN ==================== --}}
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
         <div class="bg-[#EDF4FC]/85 rounded-xl px-5 py-3.5 flex items-center">
-            <p class="text-xs sm:text-[13px] font-bold text-[#0066FF]">
-                24 kelas terpantau
+            <p id="statClassCountLabel" class="text-xs sm:text-[13px] font-bold text-[#0066FF]">0 kelas terpantau
             </p>
         </div>
 
@@ -66,10 +65,7 @@
                         aria-label="Filter tingkat kelas"
                         class="w-full sm:w-auto appearance-none bg-[#EDF4FC] hover:bg-blue-100/70 text-[#0052CC] font-semibold text-xs sm:text-sm rounded-xl pl-4 pr-9 py-2.5 focus:outline-none cursor-pointer transition"
                     >
-                        <option value="">Semua kelas</option>
-                        <option value="X ">Kelas X</option>
-                        <option value="XI ">Kelas XI</option>
-                        <option value="XII ">Kelas XII</option>
+                        <option value="">Semua kelas</option>@foreach ($daftarTingkat as $t)<option value="{{ $t }}">Kelas {{ $t }}</option>@endforeach
                     </select>
                     <svg class="w-3 h-3 text-[#0052CC] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                         <path d="M7 10l5 5 5-5z"/>
@@ -77,21 +73,7 @@
                 </div>
 
                 {{-- Filter Dropdown: Bulan --}}
-                <div class="relative">
-                    <select
-                        id="filterClassMonth"
-                        onchange="handleClassRecapFilter()"
-                        aria-label="Filter bulan"
-                        class="w-full sm:w-auto appearance-none bg-[#EDF4FC] hover:bg-blue-100/70 text-[#0052CC] font-semibold text-xs sm:text-sm rounded-xl pl-4 pr-9 py-2.5 focus:outline-none cursor-pointer transition"
-                    >
-                        <option value="November 2026" selected>November 2026</option>
-                        <option value="Oktober 2026">Oktober 2026</option>
-                        <option value="September 2026">September 2026</option>
-                    </select>
-                    <svg class="w-3 h-3 text-[#0052CC] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                        <path d="M7 10l5 5 5-5z"/>
-                    </svg>
-                </div>
+                <form method="GET" class="flex flex-wrap items-center gap-2"><input type="date" name="dari" value="{{ $dari }}" aria-label="Dari tanggal" class="rounded-xl border border-slate-200/90 bg-white px-3 py-2.5 text-xs text-slate-600 font-medium focus:outline-none focus:border-[#0066FF]"><span class="text-xs text-slate-400">s.d.</span><input type="date" name="sampai" value="{{ $sampai }}" aria-label="Sampai tanggal" class="rounded-xl border border-slate-200/90 bg-white px-3 py-2.5 text-xs text-slate-600 font-medium focus:outline-none focus:border-[#0066FF]"><button type="submit" class="rounded-xl bg-[#0066FF] hover:bg-[#0052CC] text-white px-4 py-2.5 text-xs font-bold transition">Terapkan</button></form><input type="hidden" id="filterClassMonth" value="">
             </div>
 
             {{-- Info Jumlah Data Kanan Atas --}}
@@ -198,47 +180,19 @@
 
     {{-- ==================== JAVASCRIPT INTERAKTIF ==================== --}}
     <script>
-        const classRecapData = [
-            // November 2026 (24 kelas)
-            { id: 1,  kelas: 'X IPA 1',  bulan: 'November 2026', wali: 'Lestari',          hadir: 33, izin: 1, sakit: 1, alpa: 1, kehadiran: '91,7%', catatan: '1 siswa izin acara keluarga, 1 sakit demam, 1 alpa tanpa keterangan.' },
-            { id: 2,  kelas: 'X IPA 2',  bulan: 'November 2026', wali: 'Siti Rahmawati',   hadir: 35, izin: 1, sakit: 0, alpa: 0, kehadiran: '97,2%', catatan: '1 siswa izin lomba olimpiade tingkat kabupaten.' },
-            { id: 3,  kelas: 'X IPS 1',  bulan: 'November 2026', wali: 'Maya Putri',       hadir: 34, izin: 0, sakit: 1, alpa: 1, kehadiran: '94,4%', catatan: '1 siswa sakit dengan surat dokter, 1 siswa alpa.' },
-            { id: 4,  kelas: 'XI IPA 1', bulan: 'November 2026', wali: 'Ahmad Fauzi',      hadir: 36, izin: 0, sakit: 0, alpa: 0, kehadiran: '100%',  catatan: 'Seluruh 36 siswa hadir lengkap.' },
-            { id: 5,  kelas: 'XI IPA 2', bulan: 'November 2026', wali: 'Hendra Wijaya',    hadir: 35, izin: 0, sakit: 1, alpa: 0, kehadiran: '97,2%', catatan: '1 siswa sakit ringan dan sudah konfirmasi orang tua.' },
-            { id: 6,  kelas: 'XI IPS 1', bulan: 'November 2026', wali: 'Dedi Kurniawan',   hadir: 34, izin: 1, sakit: 1, alpa: 0, kehadiran: '94,4%', catatan: '1 siswa izin keperluan keluarga, 1 siswa sakit.' },
-
-            { id: 7,  kelas: 'X IPA 3',  bulan: 'November 2026', wali: 'Rina Kusuma',      hadir: 35, izin: 0, sakit: 1, alpa: 0, kehadiran: '97,2%', catatan: '1 siswa sakit, pembelajaran berjalan kondusif.' },
-            { id: 8,  kelas: 'X IPA 4',  bulan: 'November 2026', wali: 'Bambang Sutrisno', hadir: 34, izin: 1, sakit: 1, alpa: 0, kehadiran: '94,4%', catatan: '1 siswa izin dan 1 siswa sakit.' },
-            { id: 9,  kelas: 'X IPS 2',  bulan: 'November 2026', wali: 'Agus Hidayat',     hadir: 33, izin: 1, sakit: 1, alpa: 1, kehadiran: '91,7%', catatan: 'Wali kelas sudah menghubungi orang tua siswa yang alpa.' },
-            { id: 10, kelas: 'X IPS 3',  bulan: 'November 2026', wali: 'Dewi Lestari',     hadir: 35, izin: 1, sakit: 0, alpa: 0, kehadiran: '97,2%', catatan: '1 siswa izin kegiatan OSIS.' },
-            { id: 11, kelas: 'XI IPA 3', bulan: 'November 2026', wali: 'Maya Sari',        hadir: 36, izin: 0, sakit: 0, alpa: 0, kehadiran: '100%',  catatan: 'Kehadiran penuh seluruh siswa.' },
-            { id: 12, kelas: 'XI IPA 4', bulan: 'November 2026', wali: 'Nurhayati',        hadir: 34, izin: 1, sakit: 1, alpa: 0, kehadiran: '94,4%', catatan: '1 siswa izin dan 1 siswa sakit.' },
-
-            { id: 13, kelas: 'XI IPS 2', bulan: 'November 2026', wali: 'Rizky Ramadhan',   hadir: 33, izin: 2, sakit: 1, alpa: 0, kehadiran: '91,7%', catatan: '2 siswa izin lomba debat, 1 siswa sakit.' },
-            { id: 14, kelas: 'XI IPS 3', bulan: 'November 2026', wali: 'Sri Wahyuni',      hadir: 35, izin: 0, sakit: 1, alpa: 0, kehadiran: '97,2%', catatan: '1 siswa sakit.' },
-            { id: 15, kelas: 'XII IPA 1', bulan: 'November 2026', wali: 'Taufik Hidayat',  hadir: 36, izin: 0, sakit: 0, alpa: 0, kehadiran: '100%',  catatan: 'Seluruh siswa hadir mengikuti persiapan ujian.' },
-            { id: 16, kelas: 'XII IPA 2', bulan: 'November 2026', wali: 'Indah Permata',   hadir: 35, izin: 1, sakit: 0, alpa: 0, kehadiran: '97,2%', catatan: '1 siswa izin tes beasiswa.' },
-            { id: 17, kelas: 'XII IPA 3', bulan: 'November 2026', wali: 'Yusuf Maulana',   hadir: 34, izin: 1, sakit: 1, alpa: 0, kehadiran: '94,4%', catatan: '1 siswa izin, 1 siswa sakit.' },
-            { id: 18, kelas: 'XII IPA 4', bulan: 'November 2026', wali: 'Fitri Handayani', hadir: 35, izin: 0, sakit: 1, alpa: 0, kehadiran: '97,2%', catatan: '1 siswa sakit flu.' },
-
-            { id: 19, kelas: 'XII IPS 1', bulan: 'November 2026', wali: 'Eko Prasetyo',    hadir: 34, izin: 1, sakit: 0, alpa: 1, kehadiran: '94,4%', catatan: '1 siswa izin, 1 siswa alpa.' },
-            { id: 20, kelas: 'XII IPS 2', bulan: 'November 2026', wali: 'Nadia Kartika',   hadir: 35, izin: 1, sakit: 0, alpa: 0, kehadiran: '97,2%', catatan: '1 siswa izin keperluan keluarga.' },
-            { id: 21, kelas: 'XII IPS 3', bulan: 'November 2026', wali: 'Arif Budiman',    hadir: 33, izin: 1, sakit: 2, alpa: 0, kehadiran: '91,7%', catatan: '1 siswa izin, 2 siswa sakit.' },
-            { id: 22, kelas: 'XII IPS 4', bulan: 'November 2026', wali: 'Ratih Puspita',   hadir: 35, izin: 0, sakit: 1, alpa: 0, kehadiran: '97,2%', catatan: '1 siswa sakit.' },
-            { id: 23, kelas: 'X IPS 4',  bulan: 'November 2026', wali: 'Bagus Santoso',    hadir: 34, izin: 1, sakit: 1, alpa: 0, kehadiran: '94,4%', catatan: '1 siswa izin, 1 siswa sakit.' },
-            { id: 24, kelas: 'XI IPS 4', bulan: 'November 2026', wali: 'Wulan Dari',       hadir: 35, izin: 1, sakit: 0, alpa: 0, kehadiran: '97,2%', catatan: '1 siswa izin.' },
-
-            // Oktober 2026
-            { id: 25, kelas: 'X IPA 1',  bulan: 'Oktober 2026',  wali: 'Lestari',          hadir: 35, izin: 1, sakit: 0, alpa: 0, kehadiran: '97,2%', catatan: 'Rekap bulan Oktober 2026 sangat baik.' },
-            { id: 26, kelas: 'X IPA 2',  bulan: 'Oktober 2026',  wali: 'Siti Rahmawati',   hadir: 34, izin: 1, sakit: 1, alpa: 0, kehadiran: '94,4%', catatan: '1 izin, 1 sakit.' },
-
-            // September 2026
-            { id: 27, kelas: 'X IPA 1',  bulan: 'September 2026', wali: 'Lestari',         hadir: 36, izin: 0, sakit: 0, alpa: 0, kehadiran: '100%',  catatan: 'Kehadiran sempurna di bulan September.' }
-        ];
+        const classRecapData = @json($kelasRows);
 
         const ITEMS_PER_PAGE = 6;
         let currentPage = 1;
         let filteredClasses = [];
+
+        function updateClassStats() {
+            const h = filteredClasses.reduce((a, c) => a + c.hadir, 0);
+            const t = filteredClasses.reduce((a, c) => a + c.hadir + c.izin + c.sakit + c.alpa, 0);
+            document.getElementById('statClassCountLabel').textContent = `${filteredClasses.length} kelas terpantau`;
+            document.getElementById('statClassHadirLabel').textContent = `${h} hadir dari ${t} catatan presensi`;
+            document.getElementById('statClassPctLabel').textContent = (t ? (h / t * 100).toFixed(1).replace('.', ',').replace(/,0$/, '') : '0') + '% kehadiran';
+        }
 
         function handleClassRecapFilter() {
             const query = document.getElementById('searchClassRecapInput').value.trim().toLowerCase();
@@ -251,12 +205,13 @@
                     item.wali.toLowerCase().includes(query) ||
                     item.kehadiran.toLowerCase().includes(query);
 
-                const matchLevel = !levelPrefix || item.kelas.startsWith(levelPrefix);
+                const matchLevel = !levelPrefix || (item.tingkat || []).includes(levelPrefix);
                 const matchMonth = !selectedMonth || item.bulan === selectedMonth;
 
                 return matchQuery && matchLevel && matchMonth;
             });
 
+            updateClassStats();
             currentPage = 1;
             renderClassRecapTable();
         }

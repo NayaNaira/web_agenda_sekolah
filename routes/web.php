@@ -1,70 +1,76 @@
 <?php
 
-use App\Http\Controllers\Admin\DashboardController;
-use App\Http\Controllers\Admin\ExcelController;
-use App\Http\Controllers\Admin\ResourceController;
-use App\Http\Controllers\Auth\LoginController;
-use App\Http\Controllers\Guru\GuruPengajarController;
-use App\Http\Middleware\EnsureAdminRole;
 use Illuminate\Support\Facades\Route;
 
-Route::redirect('/', '/admin');
+use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Guru\GuruPengajarController;
+use App\Http\Controllers\KepalaSekolah\KepalaSekolahController;
 
+// Halaman Utama
+Route::get('/', function () {
+    return redirect()->route('login');
+});
+
+// Autentikasi
 Route::middleware('guest')->group(function () {
-    Route::get('/login', [LoginController::class, 'create'])->name('login');
+
+    Route::get('/login', [LoginController::class, 'create'])
+        ->name('login');
+
     Route::post('/login', [LoginController::class, 'store'])
         ->middleware('throttle:10,1')
         ->name('login.store');
+
 });
 
-Route::post('/logout', [LoginController::class, 'destroy'])
-    ->middleware('auth')
-    ->name('logout');
+// Pengguna yang Sudah Login
+Route::middleware('auth')->group(function () {
 
-// Panel CRUD: hanya Super Admin dan Admin.
-Route::prefix('admin')
-    ->name('admin.')
-    ->middleware(['auth', EnsureAdminRole::class])
-    ->group(function () {
-        Route::get('/', DashboardController::class)->name('dashboard');
+    Route::post('/logout', [LoginController::class, 'destroy'])
+        ->name('logout');
 
-        Route::controller(ResourceController::class)
-            ->prefix('{resource}')
-            ->name('crud.')
-            ->where(['resource' => implode('|', array_keys(config('crud')))])
-            ->group(function () {
-                // Lihat data: Super Admin dan Admin.
-                Route::get('/', 'index')->name('index');
+    // Guru Pengajar
+    Route::prefix('guru')
+        ->name('guru.')
+        ->middleware('role:Guru Pengajar')
+        ->group(function () {
 
-                // Tambah/ubah/hapus: hanya Super Admin.
-                Route::middleware('role:Super Admin')->group(function () {
-                    Route::get('/create', 'create')->name('create');
-                    Route::post('/', 'store')->name('store');
-                    Route::get('/{id}/edit', 'edit')->whereNumber('id')->name('edit');
-                    Route::put('/{id}', 'update')->whereNumber('id')->name('update');
-                    Route::delete('/{id}', 'destroy')->whereNumber('id')->name('destroy');
-                });
+            Route::get('/', function () {
+                return redirect()->route('guru.dashboard');
             });
 
-        // Impor/ekspor Excel: hanya Super Admin.
-        Route::controller(ExcelController::class)
-            ->prefix('{resource}')
-            ->name('crud.')
-            ->middleware('role:Super Admin')
-            ->where(['resource' => implode('|', array_keys(config('crud')))])
-            ->group(function () {
-                Route::get('/export', 'export')->name('export');
-                Route::get('/template', 'template')->name('template');
-                Route::get('/import', 'importForm')->name('import');
-                Route::post('/import', 'import')->name('import.store');
-            });
-    });
+            // Halaman
+            Route::get('/dashboard', [GuruPengajarController::class, 'index'])->name('dashboard');
+            Route::get('/jadwal', [GuruPengajarController::class, 'jadwal'])->name('jadwal');
+            Route::get('/agenda', [GuruPengajarController::class, 'agenda'])->name('agenda.index');
+            Route::get('/presensi', [GuruPengajarController::class, 'presensi'])->name('presensi');
+            Route::get('/riwayat', [GuruPengajarController::class, 'riwayat'])->name('riwayat');
 
-    // Panel Guru Pengajar.
-Route::prefix('guru')
-    ->name('guru.')
-    ->middleware('auth')
-    ->group(function () {
-        Route::get('/agenda', [GuruPengajarController::class, 'index'])
-            ->name('agenda.index');
-    });
+            // Simpan data
+            Route::post('/agenda', [GuruPengajarController::class, 'simpanAgenda'])->name('agenda.store');
+            Route::put('/agenda/{id}', [GuruPengajarController::class, 'ubahAgenda'])->name('agenda.update');
+            Route::delete('/agenda/{id}', [GuruPengajarController::class, 'hapusAgenda'])->name('agenda.destroy');
+            Route::post('/agenda/{id}/presensi', [GuruPengajarController::class, 'simpanPresensi'])->name('presensi.store');
+            Route::post('/agenda/{id}/lampiran', [GuruPengajarController::class, 'unggahLampiran'])->name('lampiran.store');
+            Route::get('/agenda/{id}/lampiran/{idLampiran}', [GuruPengajarController::class, 'unduhLampiran'])->name('lampiran.download');
+        });
+
+    // Kepala Sekolah
+    Route::prefix('kepala-sekolah')
+        ->name('kepala-sekolah.')
+        ->middleware('role:Kepala Sekolah')
+        ->group(function () {
+
+            Route::get('/', function () {
+                return redirect()->route('kepala-sekolah.dashboard');
+            });
+            
+            Route::get('/dashboard', [KepalaSekolahController::class, 'index'])->name('dashboard');
+            Route::get('/monitoring', [KepalaSekolahController::class, 'monitoring'])->name('monitoring');
+            Route::get('/rekap-kelas', [KepalaSekolahController::class, 'rekapKelas'])->name('rekap-kelas');
+            Route::get('/rekap-guru', [KepalaSekolahController::class, 'rekapGuru'])->name('rekap-guru');
+            Route::get('/laporan', [KepalaSekolahController::class, 'laporan'])->name('laporan');
+            Route::get('/laporan/unduh', [KepalaSekolahController::class, 'unduh'])->name('laporan.unduh');
+        });
+
+});

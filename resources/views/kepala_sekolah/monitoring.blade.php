@@ -14,22 +14,7 @@
             </p>
         </div>
 
-        <div class="relative self-start sm:self-auto">
-            <select
-                id="headerMonthSelect"
-                onchange="syncMonthFromHeader()"
-                aria-label="Pilih bulan monitoring"
-                class="appearance-none bg-[#EDF4FC] hover:bg-blue-100/70 text-[#0052CC] font-semibold text-xs sm:text-sm rounded-xl pl-4 pr-9 py-2.5 focus:outline-none cursor-pointer transition"
-            >
-                <option value="November 2026" selected>November 2026</option>
-                <option value="Oktober 2026">Oktober 2026</option>
-                <option value="September 2026">September 2026</option>
-                <option value="">Semua bulan</option>
-            </select>
-            <svg class="w-3 h-3 text-[#0052CC] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M7 10l5 5 5-5z"/>
-            </svg>
-        </div>
+        
     </div>
 
     {{-- ==================== KARTU UTAMA TABEL MONITORING AGENDA ==================== --}}
@@ -64,13 +49,7 @@
                         aria-label="Filter kelas"
                         class="w-full sm:w-auto appearance-none bg-[#EDF4FC] hover:bg-blue-100/70 text-[#0052CC] font-semibold text-xs sm:text-sm rounded-xl pl-4 pr-9 py-2.5 focus:outline-none cursor-pointer transition"
                     >
-                        <option value="">Semua kelas</option>
-                        <option value="X IPA 1">X IPA 1</option>
-                        <option value="X IPA 2">X IPA 2</option>
-                        <option value="X IPS 1">X IPS 1</option>
-                        <option value="XI IPA 1">XI IPA 1</option>
-                        <option value="XI IPA 2">XI IPA 2</option>
-                        <option value="XI IPS 1">XI IPS 1</option>
+                        <option value="">Semua kelas</option><optgroup label="Per angkatan">@foreach ($daftarTingkat as $t)<option value="tingkat:{{ $t }}">Kelas {{ $t }}</option>@endforeach</optgroup><optgroup label="Per kelas">@foreach ($daftarKelas as $k)<option value="{{ $k }}">{{ $k }}</option>@endforeach</optgroup>
                     </select>
                     <svg class="w-3 h-3 text-[#0052CC] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                         <path d="M7 10l5 5 5-5z"/>
@@ -78,22 +57,7 @@
                 </div>
 
                 {{-- Filter Dropdown: Bulan --}}
-                <div class="relative">
-                    <select
-                        id="filterMonitoringMonth"
-                        onchange="syncHeaderFromFilter()"
-                        aria-label="Filter bulan"
-                        class="w-full sm:w-auto appearance-none bg-[#EDF4FC] hover:bg-blue-100/70 text-[#0052CC] font-semibold text-xs sm:text-sm rounded-xl pl-4 pr-9 py-2.5 focus:outline-none cursor-pointer transition"
-                    >
-                        <option value="November 2026" selected>November 2026</option>
-                        <option value="Oktober 2026">Oktober 2026</option>
-                        <option value="September 2026">September 2026</option>
-                        <option value="">Semua bulan</option>
-                    </select>
-                    <svg class="w-3 h-3 text-[#0052CC] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                        <path d="M7 10l5 5 5-5z"/>
-                    </svg>
-                </div>
+                <form method="GET" class="flex flex-wrap items-center gap-2"><input type="date" name="dari" value="{{ $dari }}" aria-label="Dari tanggal" class="rounded-xl border border-slate-200/90 bg-white px-3 py-2.5 text-xs text-slate-600 font-medium focus:outline-none focus:border-[#0066FF]"><span class="text-xs text-slate-400">s.d.</span><input type="date" name="sampai" value="{{ $sampai }}" aria-label="Sampai tanggal" class="rounded-xl border border-slate-200/90 bg-white px-3 py-2.5 text-xs text-slate-600 font-medium focus:outline-none focus:border-[#0066FF]"><button type="submit" class="rounded-xl bg-[#0066FF] hover:bg-[#0052CC] text-white px-4 py-2.5 text-xs font-bold transition">Terapkan</button></form><input type="hidden" id="filterMonitoringMonth" value="">
             </div>
 
             {{-- Info Jumlah Data Kanan Atas --}}
@@ -192,43 +156,13 @@
 
     {{-- ==================== JAVASCRIPT INTERAKTIF ==================== --}}
     <script>
-        const monitoringAgendasData = [
-            // November 2026 (24 data)
-            { id: 1,  tanggal: '24 Nov 2026', bulan: 'November 2026', guru: 'Siti Rahmawati', kelas: 'X IPA 1',  mapel: 'Matematika',       jam: '1–2', materi: 'Sistem persamaan linear', status: 'Tersimpan',   catatan: 'Pembelajaran berjalan lancar, 35 dari 36 siswa hadir.' },
-            { id: 2,  tanggal: '24 Nov 2026', bulan: 'November 2026', guru: 'Ahmad Fauzi',    kelas: 'X IPA 2',  mapel: 'Fisika',           jam: '3–4', materi: 'Gerak lurus beraturan',   status: 'Tersimpan',   catatan: 'Praktikum menggunakan ticker timer di ruang kelas.' },
-            { id: 3,  tanggal: '24 Nov 2026', bulan: 'November 2026', guru: 'Maya Putri',     kelas: 'X IPS 1',  mapel: 'Bahasa Indonesia', jam: '1–2', materi: 'Teks eksposisi',          status: 'Menunggu',    catatan: 'Agenda sudah diisi ketua kelas, menunggu verifikasi guru.' },
-            { id: 4,  tanggal: '24 Nov 2026', bulan: 'November 2026', guru: 'Dedi Kurniawan', kelas: 'XI IPA 1', mapel: 'Bahasa Indonesia', jam: '5–6', materi: 'Teks argumentasi',        status: 'Tersimpan',   catatan: 'Diskusi kelompok membuat kerangka paragraf argumentasi.' },
-            { id: 5,  tanggal: '24 Nov 2026', bulan: 'November 2026', guru: 'Lestari',        kelas: 'XI IPA 2', mapel: 'Biologi',          jam: '3–4', materi: 'Struktur sel',            status: 'Tersimpan',   catatan: 'Pengamatan preparat sel tumbuhan menggunakan mikroskop.' },
-            { id: 6,  tanggal: '24 Nov 2026', bulan: 'November 2026', guru: 'Agus Hidayat',   kelas: 'XI IPS 1', mapel: 'Kimia',            jam: '7–8', materi: 'Ikatan kimia',            status: 'Belum diisi', catatan: 'Guru belum menginput ringkasan materi pembelajaran.' },
+        const monitoringAgendasData = @json($agendaRows);
 
-            { id: 7,  tanggal: '23 Nov 2026', bulan: 'November 2026', guru: 'Siti Rahmawati', kelas: 'X IPA 2',  mapel: 'Matematika',       jam: '1–2', materi: 'Pertidaksamaan linear',   status: 'Tersimpan',   catatan: 'Latihan soal mandiri bab 3.' },
-            { id: 8,  tanggal: '23 Nov 2026', bulan: 'November 2026', guru: 'Ahmad Fauzi',    kelas: 'X IPA 1',  mapel: 'Fisika',           jam: '3–4', materi: 'Hukum Newton tentang gerak', status: 'Tersimpan', catatan: 'Pembahasan gaya gesek dan tegangan tali.' },
-            { id: 9,  tanggal: '23 Nov 2026', bulan: 'November 2026', guru: 'Maya Putri',     kelas: 'XI IPA 1', mapel: 'Bahasa Inggris',   jam: '5–6', materi: 'Analytical exposition',   status: 'Tersimpan',   catatan: 'Presentasi kelompok topik lingkungan.' },
-            { id: 10, tanggal: '23 Nov 2026', bulan: 'November 2026', guru: 'Dedi Kurniawan', kelas: 'X IPS 1',  mapel: 'Sejarah',          jam: '7–8', materi: 'Kerajaan maritim Nusantara', status: 'Menunggu', catatan: 'Menunggu konfirmasi detail tugas.' },
-            { id: 11, tanggal: '21 Nov 2026', bulan: 'November 2026', guru: 'Lestari',        kelas: 'X IPA 1',  mapel: 'Biologi',          jam: '1–2', materi: 'Klasifikasi makhluk hidup', status: 'Tersimpan', catatan: 'Penyusunan kunci determinasi sederhana.' },
-            { id: 12, tanggal: '21 Nov 2026', bulan: 'November 2026', guru: 'Agus Hidayat',   kelas: 'XI IPA 2', mapel: 'Kimia',            jam: '3–4', materi: 'Termokimia & entalpi',    status: 'Tersimpan',   catatan: 'Perhitungan hukum Hess.' },
-
-            { id: 13, tanggal: '20 Nov 2026', bulan: 'November 2026', guru: 'Siti Rahmawati', kelas: 'XI IPA 1', mapel: 'Matematika',       jam: '1–2', materi: 'Matriks dan determinan',  status: 'Tersimpan',   catatan: 'Operasi baris elementer.' },
-            { id: 14, tanggal: '20 Nov 2026', bulan: 'November 2026', guru: 'Ahmad Fauzi',    kelas: 'XI IPA 2', mapel: 'Fisika',           jam: '3–4', materi: 'Usaha dan energi',        status: 'Tersimpan',   catatan: 'Pembahasan kekekalan energi mekanik.' },
-            { id: 15, tanggal: '19 Nov 2026', bulan: 'November 2026', guru: 'Maya Putri',     kelas: 'X IPA 1',  mapel: 'Bahasa Inggris',   jam: '5–6', materi: 'Narrative text',          status: 'Tersimpan',   catatan: 'Membaca cerita rakyat dan tanya jawab.' },
-            { id: 16, tanggal: '19 Nov 2026', bulan: 'November 2026', guru: 'Dedi Kurniawan', kelas: 'XI IPS 1', mapel: 'Bahasa Indonesia', jam: '1–2', materi: 'Teks editorial',          status: 'Belum diisi', catatan: 'Belum ada input agenda dari guru.' },
-            { id: 17, tanggal: '18 Nov 2026', bulan: 'November 2026', guru: 'Lestari',        kelas: 'X IPA 2',  mapel: 'Biologi',          jam: '3–4', materi: 'Virus dan peranannya',    status: 'Tersimpan',   catatan: 'Studi kasus pencegahan penyakit menular.' },
-            { id: 18, tanggal: '18 Nov 2026', bulan: 'November 2026', guru: 'Agus Hidayat',   kelas: 'X IPA 1',  mapel: 'Kimia',            jam: '5–6', materi: 'Konfigurasi elektron',    status: 'Tersimpan',   catatan: 'Penulisan diagram orbital.' },
-
-            { id: 19, tanggal: '17 Nov 2026', bulan: 'November 2026', guru: 'Siti Rahmawati', kelas: 'X IPA 1',  mapel: 'Matematika',       jam: '1–2', materi: 'SPLDV lanjutan',          status: 'Tersimpan',   catatan: 'Latihan soal cerita aplikasi.' },
-            { id: 20, tanggal: '16 Nov 2026', bulan: 'November 2026', guru: 'Ahmad Fauzi',    kelas: 'X IPS 1',  mapel: 'Fisika',           jam: '3–4', materi: 'Besaran dan satuan',      status: 'Tersimpan',   catatan: 'Konversi satuan SI.' },
-            { id: 21, tanggal: '14 Nov 2026', bulan: 'November 2026', guru: 'Maya Putri',     kelas: 'XI IPA 2', mapel: 'Bahasa Inggris',   jam: '5–6', materi: 'Passive voice',           status: 'Tersimpan',   catatan: 'Latihan mengubah kalimat aktif ke pasif.' },
-            { id: 22, tanggal: '13 Nov 2026', bulan: 'November 2026', guru: 'Dedi Kurniawan', kelas: 'X IPA 2',  mapel: 'Bahasa Indonesia', jam: '1–2', materi: 'Teks anekdot',            status: 'Tersimpan',   catatan: 'Analisis makna tersirat.' },
-            { id: 23, tanggal: '12 Nov 2026', bulan: 'November 2026', guru: 'Lestari',        kelas: 'XI IPA 1', mapel: 'Biologi',          jam: '3–4', materi: 'Jaringan tumbuhan',       status: 'Tersimpan',   catatan: 'Pengamatan penampang melintang batang.' },
-            { id: 24, tanggal: '11 Nov 2026', bulan: 'November 2026', guru: 'Agus Hidayat',   kelas: 'X IPA 2',  mapel: 'Kimia',            jam: '5–6', materi: 'Tabel periodik unsur',    status: 'Tersimpan',   catatan: 'Kuis singkat golongan utama.' },
-
-            // Oktober 2026
-            { id: 25, tanggal: '29 Okt 2026', bulan: 'Oktober 2026',  guru: 'Siti Rahmawati', kelas: 'X IPA 1',  mapel: 'Matematika',       jam: '1–2', materi: 'Nilai mutlak',            status: 'Tersimpan',   catatan: 'Persamaan nilai mutlak linear satu variabel.' },
-            { id: 26, tanggal: '27 Okt 2026', bulan: 'Oktober 2026',  guru: 'Ahmad Fauzi',    kelas: 'X IPA 2',  mapel: 'Fisika',           jam: '3–4', materi: 'Pengukuran jangka sorong', status: 'Tersimpan',  catatan: 'Praktikum pengukuran ketebalan benda.' },
-
-            // September 2026
-            { id: 27, tanggal: '25 Sep 2026', bulan: 'September 2026', guru: 'Agus Hidayat',  kelas: 'X IPA 1',  mapel: 'Kimia',            jam: '1–2', materi: 'Keselamatan laboratorium', status: 'Tersimpan',  catatan: 'Pengenalan alat dan simbol bahan kimia.' }
-        ];
+        function cocokKelas(item, pilih) {
+            if (!pilih) return true;
+            if (pilih.startsWith('tingkat:')) return (item.tingkat || []).includes(pilih.slice(8));
+            return String(item.kelas).split(',').map(k => k.trim()).includes(pilih);
+        }
 
         const ITEMS_PER_PAGE = 6;
         let currentPage = 1;
@@ -251,14 +185,14 @@
         }
 
         function syncMonthFromHeader() {
-            const val = document.getElementById('headerMonthSelect').value;
+            const val = (document.getElementById('headerMonthSelect') || {}).value || '';
             document.getElementById('filterMonitoringMonth').value = val;
             handleMonitoringFilter();
         }
 
         function syncHeaderFromFilter() {
             const val = document.getElementById('filterMonitoringMonth').value;
-            document.getElementById('headerMonthSelect').value = val;
+            const h = document.getElementById('headerMonthSelect'); if (h) h.value = val;
             handleMonitoringFilter();
         }
 
@@ -275,7 +209,7 @@
                     item.materi.toLowerCase().includes(query) ||
                     item.status.toLowerCase().includes(query);
 
-                const matchClass = !selectedClass || item.kelas === selectedClass;
+                const matchClass = cocokKelas(item, selectedClass);
                 const matchMonth = !selectedMonth || item.bulan === selectedMonth;
 
                 return matchQuery && matchClass && matchMonth;

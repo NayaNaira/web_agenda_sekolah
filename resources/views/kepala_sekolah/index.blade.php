@@ -14,21 +14,7 @@
             </p>
         </div>
 
-        <div class="relative self-start sm:self-auto">
-            <select
-                id="dashboardDateSelect"
-                onchange="updateDashboardPeriod()"
-                aria-label="Pilih tanggal ringkasan"
-                class="appearance-none bg-white border border-slate-200/80 hover:border-slate-300 rounded-xl pl-4 pr-9 py-2.5 text-xs font-semibold text-slate-600 focus:outline-none focus:border-[#0066FF] shadow-2xs cursor-pointer transition"
-            >
-                <option value="24-nov" selected>Selasa, 24 November 2026</option>
-                <option value="23-nov">Senin, 23 November 2026</option>
-                <option value="21-nov">Sabtu, 21 November 2026</option>
-            </select>
-            <svg class="w-3 h-3 text-slate-500 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M7 10l5 5 5-5z"/>
-            </svg>
-        </div>
+        <div class="inline-flex items-center gap-2 rounded-xl bg-white/15 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span>{{ $hariIni }}</span><input type="hidden" id="dashboardDateSelect" value="{{ array_key_first($snapshots) }}"></div>
     </div>
 
     {{-- ==================== HERO BANNER BIRU ==================== --}}
@@ -43,7 +29,7 @@
         </div>
 
         <a
-            href="{{ url('/kepala_sekolah/laporan') }}"
+            href="{{ route('kepala-sekolah.laporan') }}"
             class="inline-flex items-center justify-center gap-2 bg-white hover:bg-blue-50 text-[#0066FF] font-bold text-xs sm:text-sm px-5 py-3 rounded-xl shadow-xs shrink-0 transition"
         >
             <span>Unduh laporan</span>
@@ -281,42 +267,13 @@
 
     {{-- ==================== JAVASCRIPT INTERAKTIF ==================== --}}
     <script>
-        const dashboardSnapshots = {
-            '24-nov': {
-                guruPct: '93,8%',
-                guruSub: '60 dari 64 guru hadir',
-                siswaPct: '95,4%',
-                siswaSub: '824 dari 864 siswa',
-                agendaCount: '186',
-                hadir: 60,
-                izin: 3,
-                belum: 1
-            },
-            '23-nov': {
-                guruPct: '95,3%',
-                guruSub: '61 dari 64 guru hadir',
-                siswaPct: '96,1%',
-                siswaSub: '830 dari 864 siswa',
-                agendaCount: '154',
-                hadir: 61,
-                izin: 2,
-                belum: 1
-            },
-            '21-nov': {
-                guruPct: '92,2%',
-                guruSub: '59 dari 64 guru hadir',
-                siswaPct: '94,7%',
-                siswaSub: '818 dari 864 siswa',
-                agendaCount: '122',
-                hadir: 59,
-                izin: 4,
-                belum: 1
-            }
-        };
+        const dashboardSnapshots = @json($snapshots);
+
+        document.addEventListener('DOMContentLoaded', () => updateDashboardPeriod());
 
         function updateDashboardPeriod() {
             const key = document.getElementById('dashboardDateSelect').value;
-            const data = dashboardSnapshots[key] || dashboardSnapshots['24-nov'];
+            const data = dashboardSnapshots[key] || Object.values(dashboardSnapshots)[0];
 
             document.getElementById('kpiGuruPct').textContent = data.guruPct;
             document.getElementById('kpiGuruSub').textContent = data.guruSub;
@@ -328,7 +285,7 @@
             document.getElementById('legendIzinCount').textContent = data.izin;
             document.getElementById('legendBelumCount').textContent = data.belum;
             document.getElementById('heroSummarySubtitle').textContent =
-                `Kehadiran siswa ${data.siswaPct} · Kehadiran guru ${data.guruPct} · 24 kelas terpantau.`;
+                `Kehadiran siswa ${data.siswaPct} · Kehadiran guru ${data.guruPct} · ${data.kelas} kelas terpantau.`;
         }
     </script>
 @endsection

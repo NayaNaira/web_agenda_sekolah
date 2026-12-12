@@ -17,13 +17,13 @@
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
         <div class="bg-[#EDF4FC]/85 rounded-xl px-5 py-3.5 flex items-center">
             <p id="statAgendaMonthLabel" class="text-xs sm:text-[13px] font-bold text-[#0066FF]">
-                18 agenda November
+                {{ $agendaBulanIni }} agenda bulan ini
             </p>
         </div>
 
         <div class="bg-[#EDF4FC]/85 rounded-xl px-5 py-3.5 flex items-center">
             <p class="text-xs sm:text-[13px] font-bold text-[#0066FF]">
-                4 kelas
+                {{ $jumlahKelas }} kelas
             </p>
         </div>
 
@@ -65,13 +65,7 @@
                         aria-label="Filter kelas"
                         class="w-full sm:w-auto appearance-none bg-[#EDF4FC] hover:bg-blue-100/70 text-[#0052CC] font-semibold text-xs sm:text-sm rounded-xl pl-4 pr-9 py-2.5 focus:outline-none cursor-pointer transition"
                     >
-                        <option value="">Semua kelas</option>
-                        <option value="X IPA 1">X IPA 1</option>
-                        <option value="XI IPA 1">XI IPA 1</option>
-                        <option value="XI IPA 2">XI IPA 2</option>
-                        <option value="XII IPA 1">XII IPA 1</option>
-                        <option value="X IPA 2">X IPA 2</option>
-                    </select>
+                        <option value="">Semua kelas</option>@foreach ($riwayat->pluck('kelas')->unique() as $x)<option value="{{ $x }}">{{ $x }}</option>@endforeach</select>
                     <svg class="w-3 h-3 text-[#0052CC] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="currentColor">
                         <path d="M7 10l5 5 5-5z"/>
                     </svg>
@@ -84,12 +78,7 @@
                         onchange="handleHistoryFilter()"
                         aria-label="Filter bulan"
                         class="w-full sm:w-auto appearance-none bg-[#EDF4FC] hover:bg-blue-100/70 text-[#0052CC] font-semibold text-xs sm:text-sm rounded-xl pl-4 pr-9 py-2.5 focus:outline-none cursor-pointer transition"
-                    >
-                        <option value="November 2026" selected>November 2026</option>
-                        <option value="Oktober 2026">Oktober 2026</option>
-                        <option value="September 2026">September 2026</option>
-                        <option value="">Semua bulan</option>
-                    </select>
+                    ><option value="">Semua bulan</option>@foreach ($riwayat->pluck('bulan')->unique() as $x)<option value="{{ $x }}">{{ $x }}</option>@endforeach</select>
                     <svg class="w-3 h-3 text-[#0052CC] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="currentColor">
                         <path d="M7 10l5 5 5-5z"/>
                     </svg>
@@ -273,13 +262,7 @@
                             <select
                                 id="editKelasJamSelect"
                                 class="w-full appearance-none bg-white hover:bg-slate-50/70 border border-slate-200/90 focus:border-[#0066FF] rounded-xl px-4 py-3 pr-10 text-xs sm:text-sm text-slate-600 font-medium focus:outline-none cursor-pointer transition"
-                            >
-                                <option value="X IPA 1|1–2">X IPA 1 &middot; Jam ke-1&ndash;2</option>
-                                <option value="XI IPA 1|1–2">XI IPA 1 &middot; Jam ke-1&ndash;2</option>
-                                <option value="XI IPA 2|3–4">XI IPA 2 &middot; Jam ke-3&ndash;4</option>
-                                <option value="XII IPA 1|5–6">XII IPA 1 &middot; Jam ke-5&ndash;6</option>
-                                <option value="X IPA 2|3–4">X IPA 2 &middot; Jam ke-3&ndash;4</option>
-                            </select>
+                            >@foreach ($opsiJadwal as $o)<option value="{{ $o['kelas'] }}|{{ $o['jam'] }}" data-id="{{ $o['id'] }}" data-hari="{{ $o['hari'] }}">{{ $o['kelas'] }} · {{ $o['jam'] }} ({{ $o['hari'] }})</option>@endforeach</select>
                             <svg class="w-3 h-3 text-slate-400 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="currentColor">
                                 <path d="M7 10l5 5 5-5z"/>
                             </svg>
@@ -549,35 +532,7 @@
             'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
         ];
 
-        let agendaHistoryList = [
-            { id: 1, isoDate: '2026-11-24', tanggal: '24 Nov 2026', kelas: 'XI IPA 1', jam: '1–2', mapel: 'Matematika', guru: 'Siti Rahmawati', materi: 'Sistem persamaan linear', status: 'Tersimpan', bulan: 'November 2026', hadirJadwal: true, durasiJam: 2, lampiran: 'Modul_SPLDV.pdf', presensi: '35 hadir, 1 izin, 0 sakit, 0 alpa' },
-            { id: 2, isoDate: '2026-11-24', tanggal: '24 Nov 2026', kelas: 'X IPA 1', jam: '1–2', mapel: 'Matematika', guru: 'Siti Rahmawati', materi: 'Sistem persamaan linear dua variabel', status: 'Tersimpan', bulan: 'November 2026', hadirJadwal: true, durasiJam: 2, lampiran: 'Latihan_SPLDV.pdf', presensi: '34 hadir, 1 izin, 1 sakit, 0 alpa' },
-            { id: 3, isoDate: '2026-11-23', tanggal: '23 Nov 2026', kelas: 'XI IPA 2', jam: '3–4', mapel: 'Matematika', guru: 'Siti Rahmawati', materi: 'Matriks dan determinan ordo 2x2', status: 'Tersimpan', bulan: 'November 2026', hadirJadwal: true, durasiJam: 2, lampiran: 'Slide_Matriks.pdf', presensi: '35 hadir, 0 izin, 0 sakit, 0 alpa' },
-            { id: 4, isoDate: '2026-11-21', tanggal: '21 Nov 2026', kelas: 'XII IPA 1', jam: '5–6', mapel: 'Matematika', guru: 'Siti Rahmawati', materi: 'Limit fungsi aljabar bentuk tak tentu', status: 'Tersimpan', bulan: 'November 2026', hadirJadwal: true, durasiJam: 2, lampiran: 'Soal_Limit.pdf', presensi: '36 hadir, 0 izin, 0 sakit, 0 alpa' },
-            { id: 5, isoDate: '2026-11-20', tanggal: '20 Nov 2026', kelas: 'X IPA 2', jam: '3–4', mapel: 'Matematika', guru: 'Siti Rahmawati', materi: 'Pertidaksamaan nilai mutlak linear', status: 'Tersimpan', bulan: 'November 2026', hadirJadwal: true, durasiJam: 2, lampiran: 'Ringkasan_Bab1.pdf', presensi: '33 hadir, 1 izin, 1 sakit, 0 alpa' },
-            { id: 6, isoDate: '2026-11-19', tanggal: '19 Nov 2026', kelas: 'X IPA 1', jam: '1–2', mapel: 'Matematika', guru: 'Siti Rahmawati', materi: 'Fungsi komposisi dan invers', status: 'Tersimpan', bulan: 'November 2026', hadirJadwal: true, durasiJam: 2, lampiran: 'LKS_Fungsi.pdf', presensi: '35 hadir, 1 izin, 0 sakit, 0 alpa' },
-
-            { id: 7, isoDate: '2026-11-18', tanggal: '18 Nov 2026', kelas: 'XI IPA 1', jam: '1–2', mapel: 'Matematika', guru: 'Siti Rahmawati', materi: 'Invers matriks persegi', status: 'Tersimpan', bulan: 'November 2026', hadirJadwal: true, durasiJam: 2, lampiran: '-', presensi: '36 hadir, 0 izin, 0 sakit, 0 alpa' },
-            { id: 8, isoDate: '2026-11-17', tanggal: '17 Nov 2026', kelas: 'XI IPA 2', jam: '3–4', mapel: 'Matematika', guru: 'Siti Rahmawati', materi: 'Transformasi geometri translasi', status: 'Tersimpan', bulan: 'November 2026', hadirJadwal: true, durasiJam: 2, lampiran: '-', presensi: '34 hadir, 1 izin, 0 sakit, 0 alpa' },
-            { id: 9, isoDate: '2026-11-16', tanggal: '16 Nov 2026', kelas: 'XII IPA 1', jam: '5–6', mapel: 'Matematika', guru: 'Siti Rahmawati', materi: 'Turunan pertama fungsi aljabar', status: 'Tersimpan', bulan: 'November 2026', hadirJadwal: true, durasiJam: 2, lampiran: '-', presensi: '35 hadir, 0 izin, 1 sakit, 0 alpa' },
-            { id: 10, isoDate: '2026-11-14', tanggal: '14 Nov 2026', kelas: 'X IPA 2', jam: '3–4', mapel: 'Matematika', guru: 'Siti Rahmawati', materi: 'Persamaan kuadrat dan diskriminan', status: 'Tersimpan', bulan: 'November 2026', hadirJadwal: true, durasiJam: 2, lampiran: '-', presensi: '35 hadir, 0 izin, 0 sakit, 0 alpa' },
-            { id: 11, isoDate: '2026-11-13', tanggal: '13 Nov 2026', kelas: 'X IPA 1', jam: '1–2', mapel: 'Matematika', guru: 'Siti Rahmawati', materi: 'Barisan dan deret aritmatika', status: 'Tersimpan', bulan: 'November 2026', hadirJadwal: true, durasiJam: 2, lampiran: '-', presensi: '36 hadir, 0 izin, 0 sakit, 0 alpa' },
-            { id: 12, isoDate: '2026-11-12', tanggal: '12 Nov 2026', kelas: 'XI IPA 1', jam: '1–2', mapel: 'Matematika', guru: 'Siti Rahmawati', materi: 'Program linear dua variabel', status: 'Tersimpan', bulan: 'November 2026', hadirJadwal: true, durasiJam: 2, lampiran: '-', presensi: '35 hadir, 1 izin, 0 sakit, 0 alpa' },
-
-            { id: 13, isoDate: '2026-11-11', tanggal: '11 Nov 2026', kelas: 'XI IPA 2', jam: '3–4', mapel: 'Matematika', guru: 'Siti Rahmawati', materi: 'Barisan dan deret geometri', status: 'Tersimpan', bulan: 'November 2026', hadirJadwal: true, durasiJam: 2, lampiran: '-', presensi: '34 hadir, 0 izin, 1 sakit, 0 alpa' },
-            { id: 14, isoDate: '2026-11-10', tanggal: '10 Nov 2026', kelas: 'XII IPA 1', jam: '5–6', mapel: 'Matematika', guru: 'Siti Rahmawati', materi: 'Aplikasi turunan gradien garis singgung', status: 'Tersimpan', bulan: 'November 2026', hadirJadwal: true, durasiJam: 2, lampiran: '-', presensi: '36 hadir, 0 izin, 0 sakit, 0 alpa' },
-            { id: 15, isoDate: '2026-11-09', tanggal: '09 Nov 2026', kelas: 'X IPA 2', jam: '3–4', mapel: 'Matematika', guru: 'Siti Rahmawati', materi: 'Eksponen dan sifat bilangan berpangkat', status: 'Tersimpan', bulan: 'November 2026', hadirJadwal: true, durasiJam: 2, lampiran: '-', presensi: '34 hadir, 1 izin, 0 sakit, 0 alpa' },
-            { id: 16, isoDate: '2026-11-07', tanggal: '07 Nov 2026', kelas: 'X IPA 1', jam: '1–2', mapel: 'Matematika', guru: 'Siti Rahmawati', materi: 'Logaritma dan sifat-sifatnya', status: 'Tersimpan', bulan: 'November 2026', hadirJadwal: true, durasiJam: 2, lampiran: '-', presensi: '35 hadir, 0 izin, 1 sakit, 0 alpa' },
-            { id: 17, isoDate: '2026-11-06', tanggal: '06 Nov 2026', kelas: 'XI IPA 1', jam: '1–2', mapel: 'Matematika', guru: 'Siti Rahmawati', materi: 'Induksi matematika sederhana', status: 'Tersimpan', bulan: 'November 2026', hadirJadwal: true, durasiJam: 2, lampiran: '-', presensi: '36 hadir, 0 izin, 0 sakit, 0 alpa' },
-            { id: 18, isoDate: '2026-11-05', tanggal: '05 Nov 2026', kelas: 'XII IPA 1', jam: '5–6', mapel: 'Matematika', guru: 'Siti Rahmawati', materi: 'Integral tak tentu fungsi aljabar', status: 'Tersimpan', bulan: 'November 2026', hadirJadwal: true, durasiJam: 2, lampiran: '-', presensi: '35 hadir, 1 izin, 0 sakit, 0 alpa' },
-
-            { id: 19, isoDate: '2026-11-04', tanggal: '04 Nov 2026', kelas: 'XI IPA 2', jam: '3–4', mapel: 'Matematika', guru: 'Siti Rahmawati', materi: 'Polinomial dan pembagian suku banyak', status: 'Tersimpan', bulan: 'November 2026', hadirJadwal: true, durasiJam: 2, lampiran: '-', presensi: '35 hadir, 0 izin, 0 sakit, 0 alpa' },
-            { id: 20, isoDate: '2026-11-03', tanggal: '03 Nov 2026', kelas: 'X IPA 2', jam: '3–4', mapel: 'Matematika', guru: 'Siti Rahmawati', materi: 'Bentuk akar dan merasionalkan penyebut', status: 'Tersimpan', bulan: 'November 2026', hadirJadwal: true, durasiJam: 2, lampiran: '-', presensi: '33 hadir, 2 izin, 0 sakit, 0 alpa' },
-            { id: 21, isoDate: '2026-11-02', tanggal: '02 Nov 2026', kelas: 'X IPA 1', jam: '1–2', mapel: 'Matematika', guru: 'Siti Rahmawati', materi: 'Vektor pada bidang datar R2', status: 'Tersimpan', bulan: 'November 2026', hadirJadwal: true, durasiJam: 2, lampiran: '-', presensi: '36 hadir, 0 izin, 0 sakit, 0 alpa' },
-            { id: 22, isoDate: '2026-11-01', tanggal: '01 Nov 2026', kelas: 'XI IPA 1', jam: '1–2', mapel: 'Matematika', guru: 'Siti Rahmawati', materi: 'Lingkaran dan garis singgung', status: 'Tersimpan', bulan: 'November 2026', hadirJadwal: true, durasiJam: 2, lampiran: '-', presensi: '35 hadir, 0 izin, 1 sakit, 0 alpa' },
-            { id: 23, isoDate: '2026-11-01', tanggal: '01 Nov 2026', kelas: 'XII IPA 1', jam: '5–6', mapel: 'Matematika', guru: 'Siti Rahmawati', materi: 'Kaidah pencacahan dan faktorial', status: 'Tersimpan', bulan: 'November 2026', hadirJadwal: true, durasiJam: 2, lampiran: '-', presensi: '36 hadir, 0 izin, 0 sakit, 0 alpa' },
-            { id: 24, isoDate: '2026-11-01', tanggal: '01 Nov 2026', kelas: 'XI IPA 2', jam: '3–4', mapel: 'Matematika', guru: 'Siti Rahmawati', materi: 'Teorema sisa dan teorema faktor', status: 'Tersimpan', bulan: 'November 2026', hadirJadwal: true, durasiJam: 2, lampiran: '-', presensi: '34 hadir, 1 izin, 0 sakit, 0 alpa' },
-        ];
+        let agendaHistoryList = @json($riwayat);
 
         function getHistoryStatusBadge(status) {
             if (status === 'Tersimpan') {
@@ -902,7 +857,7 @@
             return item;
         }
 
-        function saveEditedHistoryDraft() {
+        function saveEditedHistoryDraftLocal() {
             const updated = applyEditChangesToItem('Draf');
             if (!updated) return;
 
@@ -915,7 +870,7 @@
             });
         }
 
-        function saveEditedHistoryAndNext(event) {
+        function afterEditSaved(event) {
             event.preventDefault();
             const updated = applyEditChangesToItem('Tersimpan');
             if (!updated) return;
@@ -940,7 +895,7 @@
             openModal('deleteHistoryConfirmModal');
         }
 
-        function confirmDeleteHistory() {
+        function afterDeleteConfirmed() {
             const id = Number(document.getElementById('deletingHistoryId').value);
             const target = agendaHistoryList.find(r => r.id === id);
             agendaHistoryList = agendaHistoryList.filter(r => r.id !== id);
@@ -1009,7 +964,7 @@
                         Tutup
                     </button>
                     <a
-                        href="{{ url('/guru_pengajar/presensi_siswa') }}"
+                        href="{{ route('guru.presensi') }}"
                         class="flex-1 py-3 px-5 rounded-xl bg-[#0066FF] hover:bg-[#0052CC] text-white font-semibold text-xs sm:text-sm text-center shadow-xs transition"
                     >
                         Lanjut presensi &rarr;
@@ -1060,5 +1015,39 @@
         document.addEventListener('DOMContentLoaded', function () {
             renderHistoryTable();
         });
+    </script>
+    <script>
+
+const NAMA_HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+async function kirimEditRiwayat(draf) {
+    const id = document.getElementById('editHistoryId').value;
+    const iso = document.getElementById('editTanggalInput').value;
+    const sel = document.getElementById('editKelasJamSelect');
+    const hari = NAMA_HARI[new Date(iso + 'T00:00:00').getDay()];
+    const opt = [...sel.options].find(o => o.value === sel.value && o.dataset.hari === hari) || sel.selectedOptions[0];
+    const res = await api(AGENDA_URL + '/' + id, 'PUT', { tanggal: iso, id_jadwal: Number(opt.dataset.id),
+        materi: document.getElementById('editMateriInput').value.trim(), draf });
+    if (!res.ok) { alert(res.msg); return false; }
+    const f = document.getElementById('editAttachmentInput').files[0];
+    if (f) {
+        const fd = new FormData(); fd.append('file', f);
+        const up = await apiForm(AGENDA_URL + '/' + id + '/lampiran', fd);
+        if (!up.ok) { alert('Agenda tersimpan, tapi lampiran gagal: ' + up.msg); return false; }
+    }
+    sel.value = opt.value;
+    return true;
+}
+async function saveEditedHistoryAndNext(event) {
+    event.preventDefault();
+    if (await kirimEditRiwayat(false)) afterEditSaved(event);
+}
+async function saveEditedHistoryDraft() {
+    if (await kirimEditRiwayat(true)) saveEditedHistoryDraftLocal();
+}
+async function confirmDeleteHistory() {
+    const res = await api(AGENDA_URL + '/' + document.getElementById('deletingHistoryId').value, 'DELETE');
+    if (!res.ok) return alert(res.msg);
+    afterDeleteConfirmed();
+}
     </script>
 @endsection

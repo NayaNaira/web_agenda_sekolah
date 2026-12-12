@@ -9,7 +9,7 @@
             Jadwal mengajar hari ini
         </h1>
         <p class="text-xs sm:text-sm text-slate-500 mt-1">
-            Selasa, 24 November 2026 &middot; Siti Rahmawati &middot; Matematika
+            {{ $hariIni }} &middot; {{ $guru->nama_guru }} 
         </p>
     </div>
 
@@ -17,19 +17,19 @@
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
         <div class="bg-[#EDF4FC]/85 rounded-xl px-5 py-3.5 flex items-center">
             <p class="text-xs sm:text-[13px] font-bold text-[#0066FF]">
-                3 jadwal hari ini
+                {{ $daftar->count() }} jadwal hari ini
             </p>
         </div>
 
         <div class="bg-[#EDF4FC]/85 rounded-xl px-5 py-3.5 flex items-center">
             <p class="text-xs sm:text-[13px] font-bold text-[#0066FF]">
-                6 jam pelajaran
+                {{ $totalJam }} jam pelajaran
             </p>
         </div>
 
         <div class="bg-[#EDF4FC]/85 rounded-xl px-5 py-3.5 flex items-center">
             <p class="text-xs sm:text-[13px] font-bold text-[#0066FF]">
-                4 kelas diajar
+                {{ $jumlahKelas }} kelas diajar
             </p>
         </div>
     </div>
@@ -65,12 +65,7 @@
                         aria-label="Filter kelas"
                         class="w-full sm:w-auto appearance-none bg-[#EDF4FC] hover:bg-blue-100/70 text-[#0052CC] font-semibold text-xs sm:text-sm rounded-xl pl-4 pr-9 py-2.5 focus:outline-none cursor-pointer transition"
                     >
-                        <option value="">Semua kelas</option>
-                        <option value="X IPA 1">X IPA 1</option>
-                        <option value="XI IPA 2">XI IPA 2</option>
-                        <option value="XII IPA 1">XII IPA 1</option>
-                        <option value="X IPA 2">X IPA 2</option>
-                    </select>
+                        <option value="">Semua kelas</option>@foreach ($daftar->pluck('kelas')->unique() as $x)<option value="{{ $x }}">{{ $x }}</option>@endforeach</select>
                     <svg class="w-3 h-3 text-[#0052CC] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="currentColor">
                         <path d="M7 10l5 5 5-5z"/>
                     </svg>
@@ -83,12 +78,7 @@
                         onchange="handleTodayFilter()"
                         aria-label="Filter bulan"
                         class="w-full sm:w-auto appearance-none bg-[#EDF4FC] hover:bg-blue-100/70 text-[#0052CC] font-semibold text-xs sm:text-sm rounded-xl pl-4 pr-9 py-2.5 focus:outline-none cursor-pointer transition"
-                    >
-                        <option value="November 2026" selected>November 2026</option>
-                        <option value="Oktober 2026">Oktober 2026</option>
-                        <option value="Desember 2026">Desember 2026</option>
-                        <option value="">Semua bulan</option>
-                    </select>
+                    ><option value="">Semua bulan</option>@foreach ($daftar->pluck('bulan')->unique() as $x)<option value="{{ $x }}">{{ $x }}</option>@endforeach</select>
                     <svg class="w-3 h-3 text-[#0052CC] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="currentColor">
                         <path d="M7 10l5 5 5-5z"/>
                     </svg>
@@ -268,35 +258,7 @@
         let currentPage = 1;
         const rowsPerPage = 6;
 
-        const teachingSchedules = [
-            { id: 1, jam: '07.00–08.30', kelas: 'X IPA 1', ruang: '101', materi: 'Sistem persamaan linear', status: 'Selesai', bulan: 'November 2026', catatan: 'Pembahasan SPLTV menggunakan metode eliminasi dan substitusi.' },
-            { id: 2, jam: '08.30–10.00', kelas: 'XI IPA 2', ruang: '202', materi: 'Sistem persamaan linear', status: 'Belum diisi', bulan: 'November 2026', catatan: '' },
-            { id: 3, jam: '10.15–11.45', kelas: 'XII IPA 1', ruang: '301', materi: 'Sistem persamaan linear', status: 'Belum diisi', bulan: 'November 2026', catatan: '' },
-            { id: 4, jam: '07.00–08.30', kelas: 'X IPA 1', ruang: '101', materi: 'Persamaan kuadrat', status: 'Belum diisi', bulan: 'November 2026', catatan: '' },
-            { id: 5, jam: '08.30–10.00', kelas: 'XI IPA 2', ruang: '202', materi: 'Persamaan kuadrat', status: 'Belum diisi', bulan: 'November 2026', catatan: '' },
-            { id: 6, jam: '10.15–11.45', kelas: 'XII IPA 1', ruang: '301', materi: 'Persamaan kuadrat', status: 'Belum diisi', bulan: 'November 2026', catatan: '' },
-
-            { id: 7, jam: '07.00–08.30', kelas: 'X IPA 2', ruang: '102', materi: 'Pertidaksamaan nilai mutlak', status: 'Selesai', bulan: 'November 2026', catatan: 'Latihan soal mandiri bab 1.' },
-            { id: 8, jam: '08.30–10.00', kelas: 'X IPA 1', ruang: '101', materi: 'Fungsi komposisi dan invers', status: 'Selesai', bulan: 'November 2026', catatan: 'Diskusi kelompok menentukan daerah asal fungsi.' },
-            { id: 9, jam: '10.15–11.45', kelas: 'XI IPA 2', ruang: '202', materi: 'Matriks dan determinan', status: 'Belum diisi', bulan: 'November 2026', catatan: '' },
-            { id: 10, jam: '07.00–08.30', kelas: 'XII IPA 1', ruang: '301', materi: 'Limit fungsi aljabar', status: 'Selesai', bulan: 'November 2026', catatan: 'Pembahasan soal pemfaktoran limit.' },
-            { id: 11, jam: '08.30–10.00', kelas: 'X IPA 2', ruang: '102', materi: 'Trigonometri dasar', status: 'Belum diisi', bulan: 'November 2026', catatan: '' },
-            { id: 12, jam: '10.15–11.45', kelas: 'X IPA 1', ruang: '101', materi: 'Barisan dan deret aritmatika', status: 'Selesai', bulan: 'November 2026', catatan: 'Kuis harian 10 soal.' },
-
-            { id: 13, jam: '07.00–08.30', kelas: 'XI IPA 2', ruang: '202', materi: 'Transformasi geometri', status: 'Selesai', bulan: 'November 2026', catatan: 'Refleksi dan rotasi pada bidang Kartesius.' },
-            { id: 14, jam: '08.30–10.00', kelas: 'XII IPA 1', ruang: '301', materi: 'Turunan fungsi aljabar', status: 'Selesai', bulan: 'November 2026', catatan: 'Aplikasi turunan menentukan nilai stasioner.' },
-            { id: 15, jam: '10.15–11.45', kelas: 'X IPA 2', ruang: '102', materi: 'Logaritma dan sifatnya', status: 'Belum diisi', bulan: 'November 2026', catatan: '' },
-            { id: 16, jam: '07.00–08.30', kelas: 'X IPA 1', ruang: '101', materi: 'Eksponen dan bentuk akar', status: 'Selesai', bulan: 'November 2026', catatan: 'Merasionalkan penyebut bentuk akar.' },
-            { id: 17, jam: '08.30–10.00', kelas: 'XI IPA 2', ruang: '202', materi: 'Program linear dua variabel', status: 'Belum diisi', bulan: 'November 2026', catatan: '' },
-            { id: 18, jam: '10.15–11.45', kelas: 'XII IPA 1', ruang: '301', materi: 'Integral tak tentu', status: 'Selesai', bulan: 'November 2026', catatan: 'Latihan antiturunan fungsi polinomial.' },
-
-            { id: 19, jam: '07.00–08.30', kelas: 'X IPA 2', ruang: '102', materi: 'Vektor pada bidang datar', status: 'Selesai', bulan: 'November 2026', catatan: 'Operasi penjumlahan vektor.' },
-            { id: 20, jam: '08.30–10.00', kelas: 'X IPA 1', ruang: '101', materi: 'Statistika data berkelompok', status: 'Selesai', bulan: 'November 2026', catatan: 'Menghitung mean, median, dan modus.' },
-            { id: 21, jam: '10.15–11.45', kelas: 'XI IPA 2', ruang: '202', materi: 'Polinomial dan teorema sisa', status: 'Belum diisi', bulan: 'November 2026', catatan: '' },
-            { id: 22, jam: '07.00–08.30', kelas: 'XII IPA 1', ruang: '301', materi: 'Kaidah pencacahan dan peluang', status: 'Selesai', bulan: 'November 2026', catatan: 'Permutasi dan kombinasi.' },
-            { id: 23, jam: '08.30–10.00', kelas: 'X IPA 2', ruang: '102', materi: 'Relasi dan fungsi', status: 'Selesai', bulan: 'November 2026', catatan: 'Menentukan domain dan kodomain.' },
-            { id: 24, jam: '10.15–11.45', kelas: 'X IPA 1', ruang: '101', materi: 'Evaluasi akhir bab', status: 'Belum diisi', bulan: 'November 2026', catatan: '' },
-        ];
+        const teachingSchedules = @json($daftar);
 
         function getTodayBadgeHtml(status) {
             if (status === 'Selesai') {
@@ -444,7 +406,7 @@
             openModal('fillScheduleAgendaModal');
         }
 
-        function saveScheduleAgenda(event) {
+        function saveScheduleAgendaLocal(event) {
             event.preventDefault();
             const id = Number(document.getElementById('editingScheduleId').value);
             const item = teachingSchedules.find(r => r.id === id);
@@ -502,5 +464,23 @@
         document.addEventListener('DOMContentLoaded', function () {
             renderTodayScheduleTable();
         });
+    </script>
+    <script>
+const TANGGAL = "{{ $tanggal }}";
+
+async function saveScheduleAgenda(event) {
+    event.preventDefault();
+    const id = Number(document.getElementById('editingScheduleId').value);
+    const item = teachingSchedules.find(r => r.id === id); if (!item) return;
+    const materi = document.getElementById('modalMateriInput').value.trim();
+    const catatan = document.getElementById('modalCatatanInput').value.trim();
+    const res = item.agendaId
+        ? await api(AGENDA_URL + '/' + item.agendaId, 'PUT', { materi, catatan })
+        : await api(AGENDA_URL, 'POST', { id_jadwal: id, tanggal: TANGGAL, materi, catatan });
+    if (!res.ok) return alert(res.msg);
+    if (!item.agendaId) item.agendaId = res.data.id;
+    document.getElementById('modalStatusSelect').value = 'Selesai';
+    saveScheduleAgendaLocal(event);
+}
     </script>
 @endsection

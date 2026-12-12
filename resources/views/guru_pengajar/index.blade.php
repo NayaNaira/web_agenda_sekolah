@@ -10,7 +10,7 @@
                 Dashboard Guru
             </h1>
             <p class="text-xs sm:text-sm text-slate-500 mt-1">
-                Selamat pagi, Ibu Siti Rahmawati. Semangat mengajar hari ini!
+                Selamat pagi, {{ $guru->nama_guru }}. Semangat mengajar hari ini!
             </p>
         </div>
 
@@ -21,7 +21,7 @@
                 onclick="openGuruDatePicker()"
                 class="inline-flex items-center gap-2 bg-white border border-slate-200/80 hover:border-[#0066FF] rounded-full px-4 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition cursor-pointer"
             >
-                <span id="guruHeaderDateText">Selasa, 24 November 2026</span>
+                <span id="guruHeaderDateText">{{ $hariIni }}</span>
                 <svg class="w-3 h-3 text-slate-400" viewBox="0 0 24 24" fill="currentColor">
                     <path d="M7 10l5 5 5-5z"/>
                 </svg>
@@ -29,7 +29,7 @@
             <input
                 id="guruHeaderDateInput"
                 type="date"
-                value="2026-11-24"
+                value="{{ $tanggal }}"
                 onchange="syncGuruHeaderDate()"
                 class="sr-only"
             >
@@ -46,7 +46,7 @@
                 Ada 2 agenda yang perlu dilengkapi.
             </h2>
             <p id="bannerSubtext" class="text-xs sm:text-[13px] text-blue-100 mt-1">
-                Matematika &middot; X IPA 1 dan XI IPA 2 &middot; Lengkapi agenda pembelajaran Anda.
+                Lengkapi agenda pembelajaran Anda.
             </p>
         </div>
 
@@ -66,7 +66,7 @@
         <div class="bg-white rounded-2xl border border-slate-200/70 shadow-2xs p-5 flex items-start justify-between">
             <div>
                 <p class="text-xs font-medium text-slate-500">Kelas diajar</p>
-                <p class="font-heading text-[26px] font-extrabold text-slate-900 mt-1.5 leading-none">4</p>
+                <p class="font-heading text-[26px] font-extrabold text-slate-900 mt-1.5 leading-none">{{ $jumlahKelas }}</p>
                 <p class="text-[11px] font-semibold text-[#10B981] mt-2.5">Semester ini</p>
             </div>
             <span class="w-1 h-6 rounded-full bg-[#0066FF] shrink-0"></span>
@@ -76,8 +76,8 @@
         <div class="bg-white rounded-2xl border border-slate-200/70 shadow-2xs p-5 flex items-start justify-between">
             <div>
                 <p class="text-xs font-medium text-slate-500">Jadwal hari ini</p>
-                <p class="font-heading text-[26px] font-extrabold text-slate-900 mt-1.5 leading-none">3</p>
-                <p class="text-[11px] font-semibold text-[#10B981] mt-2.5">6 jam pelajaran</p>
+                <p class="font-heading text-[26px] font-extrabold text-slate-900 mt-1.5 leading-none">{{ $daftar->count() }}</p>
+                <p class="text-[11px] font-semibold text-[#10B981] mt-2.5">{{ $totalJam }} jam pelajaran</p>
             </div>
             <span class="w-1 h-6 rounded-full bg-[#06B6D4] shrink-0"></span>
         </div>
@@ -95,9 +95,9 @@
         {{-- Kartu 4: Menunggu konfirmasi --}}
         <div class="bg-white rounded-2xl border border-slate-200/70 shadow-2xs p-5 flex items-start justify-between">
             <div>
-                <p class="text-xs font-medium text-slate-500">Menunggu konfirmasi</p>
-                <p id="statMenungguKonfirmasi" class="font-heading text-[26px] font-extrabold text-slate-900 mt-1.5 leading-none">1</p>
-                <p id="statKonfirmasiSub" class="text-[11px] font-semibold text-[#10B981] mt-2.5">Dibuat ketua kelas</p>
+                <p class="text-xs font-medium text-slate-500">Perlu perbaikan</p>
+                <p id="statMenungguKonfirmasi" class="font-heading text-[26px] font-extrabold text-slate-900 mt-1.5 leading-none">{{ $perbaikan }}</p>
+                <p id="statKonfirmasiSub" class="text-[11px] font-semibold text-[#10B981] mt-2.5">Agenda dikembalikan</p>
             </div>
             <span class="w-1 h-6 rounded-full bg-[#06B6D4] shrink-0"></span>
         </div>
@@ -114,12 +114,12 @@
                         Jadwal hari ini
                     </h2>
                     <p id="scheduleCardDateSub" class="text-xs text-slate-400 mt-0.5">
-                        Selasa, 24 November 2026
+                        {{ $hariIni }}
                     </p>
                 </div>
 
                 <a
-                    href="{{ url('/guru_pengajar/jadwal_hari_ini') }}"
+                    href="{{ route('guru.jadwal') }}"
                     class="self-start sm:self-auto inline-flex items-center gap-1.5 bg-[#EDF4FC] hover:bg-blue-100/80 text-[#0066FF] font-semibold text-xs px-4 py-2 rounded-xl transition"
                 >
                     <span>Lihat semua</span>
@@ -153,35 +153,16 @@
             </div>
 
             <div class="space-y-6">
-                {{-- Prioritas 01 --}}
-                <div id="followUpItem01">
-                    <p class="text-xs sm:text-[13px] font-bold text-slate-900">
-                        01 Agenda dari ketua kelas
-                    </p>
-                    <p id="followUp01Desc" class="text-xs text-slate-400 mt-1">
-                        Andi mengisi agenda Matematika.
-                    </p>
-                    <button
-                        id="btnTinjauAgenda"
-                        type="button"
-                        onclick="openReviewCaptainModal()"
-                        class="w-full mt-3 inline-flex items-center justify-center gap-1.5 bg-[#EDF4FC] hover:bg-blue-100/80 text-[#0066FF] font-semibold text-xs py-2.5 px-4 rounded-xl transition cursor-pointer"
-                    >
-                        <span>Tinjau agenda</span>
-                        <span>&rarr;</span>
-                    </button>
-                </div>
-
                 {{-- Prioritas 02 --}}
                 <div>
                     <p class="text-xs sm:text-[13px] font-bold text-slate-900">
-                        02 Catat presensi siswa
+                        Catat presensi siswa
                     </p>
                     <p class="text-xs text-slate-400 mt-1">
-                        X IPA 1 &middot; 36 siswa &middot; Jam ke-1&ndash;2
+                        {{ $daftar->first() ? $daftar->first()['kelas'].' · '.$daftar->first()['sub'].' · '.$daftar->first()['jam'] : 'Tidak ada jadwal hari ini' }}
                     </p>
                     <a
-                        href="{{ url('/guru_pengajar/presensi_siswa') }}"
+                        href="{{ route('guru.presensi') }}"
                         class="w-full mt-3 inline-flex items-center justify-center gap-1.5 bg-[#EDF4FC] hover:bg-blue-100/80 text-[#0066FF] font-semibold text-xs py-2.5 px-4 rounded-xl transition"
                     >
                         <span>Buka presensi</span>
@@ -194,7 +175,7 @@
 
     {{-- Footer Prototype --}}
     <p class="text-[11px] text-slate-400 mt-5">
-        Data contoh prototype &middot; Diperbarui 09.15 WIB
+        Diperbarui {{ now()->format('H.i') }} WIB
     </p>
 
     {{-- ==================== MODAL 1: ISI AGENDA PEMBELAJARAN ==================== --}}
@@ -221,11 +202,7 @@
                             id="agendaSelectSchedule"
                             required
                             class="w-full appearance-none px-4 py-3 pr-10 rounded-xl border border-slate-200/90 bg-white text-xs sm:text-sm text-slate-700 focus:border-[#0066FF] focus:outline-none cursor-pointer"
-                        >
-                            <option value="2">08.30–10.00 &middot; Matematika - XI IPA 2 (Jam ke-3–4)</option>
-                            <option value="3">10.15–11.45 &middot; Matematika - XII IPA 1 (Jam ke-5–6)</option>
-                            <option value="1">07.00–08.30 &middot; Matematika - X IPA 1 (Jam ke-1–2)</option>
-                        </select>
+                        >@foreach ($daftar as $d)<option value="{{ $d["id"] }}">{{ $d["waktu"] }} · {{ $d["judul"] }}</option>@endforeach</select>
                         <svg class="w-3 h-3 text-slate-500 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="currentColor">
                             <path d="M7 10l5 5 5-5z"/>
                         </svg>
@@ -342,29 +319,7 @@
             'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
         ];
 
-        const todaySchedules = [
-            {
-                id: 1,
-                waktu: '07.00–08.30',
-                judul: 'Matematika - X IPA 1',
-                sub: 'Ruang 101 · Jam ke-1–2',
-                status: 'Hadir'
-            },
-            {
-                id: 2,
-                waktu: '08.30–10.00',
-                judul: 'Matematika - XI IPA 2',
-                sub: 'Ruang 202 · Jam ke-3–4',
-                status: 'Belum diisi'
-            },
-            {
-                id: 3,
-                waktu: '10.15–11.45',
-                judul: 'Matematika - XII IPA 1',
-                sub: 'Ruang 301 · Jam ke-5–6',
-                status: 'Belum diisi'
-            }
-        ];
+        const todaySchedules = @json($daftar);
 
         let pendingConfirmCount = 1;
 
@@ -439,7 +394,7 @@
             openModal('fillAgendaModal');
         }
 
-        function submitTeacherAgenda(event) {
+        function submitTeacherAgendaLocal(event) {
             event.preventDefault();
             const scheduleId = Number(document.getElementById('agendaSelectSchedule').value);
             const target = todaySchedules.find(s => s.id === scheduleId);
@@ -497,5 +452,19 @@
         document.addEventListener('DOMContentLoaded', function () {
             renderGuruTodaySchedules();
         });
+    </script>
+    <script>
+const TANGGAL = "{{ $tanggal }}";
+
+async function submitTeacherAgenda(event) {
+    event.preventDefault();
+    const id = Number(document.getElementById('agendaSelectSchedule').value);
+    const res = await api(AGENDA_URL, 'POST', { id_jadwal: id, tanggal: TANGGAL,
+        materi: document.getElementById('agendaTopicInput').value.trim(),
+        catatan: document.getElementById('agendaNotesInput').value.trim() });
+    if (!res.ok) return alert(res.msg);
+    const t = todaySchedules.find(s => s.id === id); if (t) t.agendaId = res.data.id;
+    submitTeacherAgendaLocal(event);
+}
     </script>
 @endsection
