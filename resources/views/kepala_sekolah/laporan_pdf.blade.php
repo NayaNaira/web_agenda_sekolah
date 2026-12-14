@@ -18,9 +18,9 @@
         <thead><tr>@foreach ($kepala as $k)<th>{{ $k }}</th>@endforeach</tr></thead>
         <tbody>
             @forelse ($rows as $x)
-                <tr><td>{{ $x['target'] }}</td><td>{{ $x['hadir'] }}</td><td>{{ $x['izin'] }}</td><td>{{ $x['sakit'] }}</td><td>{{ $x['alpa'] }}</td><td>{{ $x['persentase'] }}</td></tr>
+                <tr>@foreach ($keys as $k)<td>{{ $x[$k] }}</td>@endforeach</tr>
             @empty
-                <tr><td colspan="6">Tidak ada data pada rentang ini.</td></tr>
+                <tr><td colspan="{{ count($kepala) }}">Tidak ada data pada rentang ini.</td></tr>
             @endforelse
         </tbody>
     </table>

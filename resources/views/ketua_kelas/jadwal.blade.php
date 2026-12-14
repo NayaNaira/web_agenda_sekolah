@@ -9,7 +9,7 @@
             Jadwal &amp; agenda kelas
         </h1>
         <p class="text-xs sm:text-sm text-slate-500 mt-1">
-            X IPA 1 &middot; Semester ganjil &middot; Lihat materi pembelajaran setiap pelajaran.
+            {{ $kelas->nama_kelas }} &middot; Semester ganjil &middot; Lihat materi pembelajaran setiap pelajaran.
         </p>
     </div>
 
@@ -64,11 +64,7 @@
                         onchange="handleKelasFilter()"
                         aria-label="Filter bulan"
                         class="w-full sm:w-auto appearance-none bg-[#EDF4FC] hover:bg-blue-100/70 text-[#0052CC] font-semibold text-xs sm:text-sm rounded-xl pl-4 pr-9 py-2.5 focus:outline-none cursor-pointer transition"
-                    >
-                        <option value="November 2026" selected>November 2026</option>
-                        <option value="Oktober 2026">Oktober 2026</option>
-                        <option value="Desember 2026">Desember 2026</option>
-                        <option value="">Semua bulan</option>
+                    ><option value="">Semua bulan</option>@foreach ($daftarBulan as $b)<option value="{{ $b }}" @selected($loop->first)>{{ $b }}</option>@endforeach
                     </select>
                     <svg class="w-3 h-3 text-[#0052CC] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="currentColor">
                         <path d="M7 10l5 5 5-5z"/>
@@ -127,7 +123,7 @@
                         Detail jadwal &amp; agenda kelas
                     </h2>
                     <p id="modalKelasSub" class="text-xs text-slate-400 mt-1">
-                        Selasa &middot; 1&ndash;2 &middot; X IPA 1
+                        -
                     </p>
                 </div>
                 <span id="modalKelasStatusBadge"></span>
@@ -141,7 +137,7 @@
 
                 <div class="bg-[#F8FAFC] rounded-xl p-3.5">
                     <p class="text-[11px] font-semibold text-slate-400">Guru Pengajar</p>
-                    <p id="modalKelasGuru" class="font-bold text-slate-800 mt-1">Siti Rahmawati</p>
+                    <p id="modalKelasGuru" class="font-bold text-slate-800 mt-1">-</p>
                 </div>
 
                 <div class="sm:col-span-2 bg-[#F8FAFC] rounded-xl p-3.5">
@@ -166,35 +162,8 @@
         let currentKelasPage = 1;
         const rowsPerKelasPage = 6;
 
-        const kelasSchedules = [
-            { id: 1, hariJam: 'Selasa · 1–2', mapel: 'Matematika', guru: 'Siti Rahmawati', materi: 'Sistem persamaan', status: 'Tersimpan', bulan: 'November 2026' },
-            { id: 2, hariJam: 'Selasa · 1–2', mapel: 'Fisika', guru: 'Ahmad Fauzi', materi: 'Teks eksposisi', status: 'Tersimpan', bulan: 'November 2026' },
-            { id: 3, hariJam: 'Selasa · 1–2', mapel: 'Bahasa Indonesia', guru: 'Maya Putri', materi: 'Sistem persamaan', status: '', bulan: 'November 2026' },
-            { id: 4, hariJam: 'Rabu · 3–4', mapel: 'Bahasa Indonesia', guru: 'Dedi Kurniawan', materi: 'Teks eksposisi', status: '', bulan: 'November 2026' },
-            { id: 5, hariJam: 'Rabu · 3–4', mapel: 'Biologi', guru: 'Lestari', materi: 'Sistem persamaan', status: '', bulan: 'November 2026' },
-            { id: 6, hariJam: 'Rabu · 3–4', mapel: 'Kimia', guru: 'Agus Hidayat', materi: 'Teks eksposisi', status: '', bulan: 'November 2026' },
-
-            { id: 7, hariJam: 'Kamis · 1–2', mapel: 'Matematika', guru: 'Siti Rahmawati', materi: 'Persamaan kuadrat', status: 'Tersimpan', bulan: 'November 2026' },
-            { id: 8, hariJam: 'Kamis · 3–4', mapel: 'Bahasa Inggris', guru: 'Rina Melati', materi: 'Narrative text', status: 'Tersimpan', bulan: 'November 2026' },
-            { id: 9, hariJam: 'Kamis · 5–6', mapel: 'Sejarah', guru: 'Budi Santoso', materi: 'Kerajaan Nusantara', status: 'Tersimpan', bulan: 'November 2026' },
-            { id: 10, hariJam: 'Jumat · 1–2', mapel: 'Pendidikan Agama', guru: 'Hendra Wijaya', materi: 'Akhlak terpuji', status: 'Tersimpan', bulan: 'November 2026' },
-            { id: 11, hariJam: 'Jumat · 3–4', mapel: 'Informatika', guru: 'Dimas Pratama', materi: 'Algoritma dasar', status: '', bulan: 'November 2026' },
-            { id: 12, hariJam: 'Senin · 1–2', mapel: 'Matematika', guru: 'Siti Rahmawati', materi: 'Fungsi komposisi', status: 'Tersimpan', bulan: 'November 2026' },
-
-            { id: 13, hariJam: 'Senin · 3–4', mapel: 'Fisika', guru: 'Ahmad Fauzi', materi: 'Gerak lurus beraturan', status: 'Tersimpan', bulan: 'November 2026' },
-            { id: 14, hariJam: 'Senin · 5–6', mapel: 'Kimia', guru: 'Agus Hidayat', materi: 'Ikatan kimia', status: 'Tersimpan', bulan: 'November 2026' },
-            { id: 15, hariJam: 'Selasa · 5–6', mapel: 'Biologi', guru: 'Lestari', materi: 'Struktur sel', status: 'Tersimpan', bulan: 'November 2026' },
-            { id: 16, hariJam: 'Rabu · 1–2', mapel: 'PKN', guru: 'Sari Dewi', materi: 'Konstitusi negara', status: '', bulan: 'November 2026' },
-            { id: 17, hariJam: 'Rabu · 5–6', mapel: 'Seni Budaya', guru: 'Eko Nugroho', materi: 'Seni rupa dua dimensi', status: 'Tersimpan', bulan: 'November 2026' },
-            { id: 18, hariJam: 'Kamis · 7–8', mapel: 'Penjaskes', guru: 'Fajar Ramadhan', materi: 'Kebugaran jasmani', status: 'Tersimpan', bulan: 'November 2026' },
-
-            { id: 19, hariJam: 'Senin · 1–2', mapel: 'Matematika', guru: 'Siti Rahmawati', materi: 'Pertidaksamaan linear', status: 'Tersimpan', bulan: 'November 2026' },
-            { id: 20, hariJam: 'Selasa · 3–4', mapel: 'Bahasa Indonesia', guru: 'Maya Putri', materi: 'Laporan hasil observasi', status: 'Tersimpan', bulan: 'November 2026' },
-            { id: 21, hariJam: 'Rabu · 1–2', mapel: 'Fisika', guru: 'Ahmad Fauzi', materi: 'Besaran dan satuan', status: 'Tersimpan', bulan: 'November 2026' },
-            { id: 22, hariJam: 'Kamis · 1–2', mapel: 'Biologi', guru: 'Lestari', materi: 'Keanekaragaman hayati', status: 'Tersimpan', bulan: 'November 2026' },
-            { id: 23, hariJam: 'Jumat · 1–2', mapel: 'Kimia', guru: 'Agus Hidayat', materi: 'Tabel periodik unsur', status: 'Tersimpan', bulan: 'November 2026' },
-            { id: 24, hariJam: 'Senin · 7–8', mapel: 'Bahasa Inggris', guru: 'Rina Melati', materi: 'Descriptive text', status: 'Tersimpan', bulan: 'November 2026' }
-        ];
+        const KELAS_NAMA = @json($kelas->nama_kelas);
+        const kelasSchedules = @json($rows);
 
         function getKelasBadgeHtml(status) {
             if (status === 'Tersimpan') {
@@ -321,7 +290,7 @@
             const item = kelasSchedules.find(r => r.id === id);
             if (!item) return;
 
-            document.getElementById('modalKelasSub').textContent = `${item.hariJam} · X IPA 1`;
+            document.getElementById('modalKelasSub').textContent = `${item.hariJam} · ${KELAS_NAMA}`;
             document.getElementById('modalKelasMapel').textContent = item.mapel;
             document.getElementById('modalKelasGuru').textContent = item.guru;
             document.getElementById('modalKelasMateri').textContent = item.materi;

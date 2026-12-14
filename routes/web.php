@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Guru\GuruPengajarController;
 use App\Http\Controllers\KepalaSekolah\KepalaSekolahController;
+use App\Http\Controllers\PerwakilanKelas\PerwakilanKelasController;
 
 // Halaman Utama
 Route::get('/', function () {
@@ -71,6 +72,24 @@ Route::middleware('auth')->group(function () {
             Route::get('/rekap-guru', [KepalaSekolahController::class, 'rekapGuru'])->name('rekap-guru');
             Route::get('/laporan', [KepalaSekolahController::class, 'laporan'])->name('laporan');
             Route::get('/laporan/unduh', [KepalaSekolahController::class, 'unduh'])->name('laporan.unduh');
+        });
+
+        // Perwakilan Kelas
+    Route::prefix('kelas')
+        ->name('kelas.')
+        ->middleware('role:Perwakilan Kelas')
+        ->group(function () {
+
+            Route::get('/', fn () => redirect()->route('kelas.dashboard'));
+
+            Route::get('/dashboard', [PerwakilanKelasController::class, 'index'])->name('dashboard');
+            Route::get('/jadwal', [PerwakilanKelasController::class, 'jadwal'])->name('jadwal');
+            Route::get('/konfirmasi', [PerwakilanKelasController::class, 'konfirmasi'])->name('konfirmasi');
+            Route::post('/konfirmasi', [PerwakilanKelasController::class, 'simpanKonfirmasi'])->name('konfirmasi.store');
+            Route::get('/presensi', [PerwakilanKelasController::class, 'presensi'])->name('presensi');
+            Route::get('/riwayat', [PerwakilanKelasController::class, 'riwayat'])->name('riwayat');
+            Route::post('/konfirmasi', [PerwakilanKelasController::class, 'simpanKonfirmasi'])->name('konfirmasi.store');
+            Route::post('/presensi', [PerwakilanKelasController::class, 'simpanPresensi'])->name('presensi.store');
         });
 
 });

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Guru;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Guru\StoreAgendaRequest;
 use App\Http\Requests\Guru\UpdateAgendaRequest;
+use App\Models\KehadiranGuru;
 use App\Models\LampiranAgenda;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -98,14 +99,15 @@ class GuruPengajarController extends Controller
         })->values();
 
         $rosters = $jadwal->mapWithKeys(function ($j) use ($hariItu) {
-            $status = $hariItu->get($j->id_jadwal)?->presensiSiswa->pluck('status', 'id_siswa') ?? collect();
+            $pres = $hariItu->get($j->id_jadwal)?->presensiSiswa->keyBy('id_siswa') ?? collect();
 
             return [$j->kelas->nama_kelas => $j->kelas->siswa->map(fn ($s) => [
                 'id' => $s->id_siswa,
                 'nama' => $s->nama_siswa,
                 'nisn' => (string) $s->nis,
-                // default "H" kalau belum dicatat
-                'status' => substr($status->get($s->id_siswa, 'Hadir'), 0, 1),
+                // kosong = belum diisi perwakilan kelas
+                'status' => $pres->has($s->id_siswa) ? substr($pres->get($s->id_siswa)->status, 0, 1) : '',
+                'ket' => $pres->get($s->id_siswa)?->keterangan ?? '',
             ])->values()];
         });
 
@@ -150,6 +152,7 @@ class GuruPengajarController extends Controller
             'status' => $request->boolean('draf') ? 'Draf' : 'Sudah Diisi',
         ]);
         $this->log($request, 'Buat', $agenda->id_agenda, null, $agenda->toArray());
+        if ($agenda->status !== 'Draf') $this->catatHadir($request, $agenda);
 
         return response()->json(['success' => true, 'id' => $agenda->id_agenda], 201);
     }
@@ -162,6 +165,7 @@ class GuruPengajarController extends Controller
         $agenda->materi ??= '';
         $agenda->status = $request->boolean('draf') ? 'Draf' : 'Sudah Diisi';
         $agenda->save();
+        if ($agenda->status !== 'Draf') $this->catatHadir($request, $agenda);
         $this->log($request, 'Ubah', $id, $lama, $agenda->only(['jenis_materi', 'materi', 'catatan', 'status']));
 
         return response()->json(['success' => true]);
@@ -170,12 +174,15 @@ class GuruPengajarController extends Controller
     public function hapusAgenda(Request $request, int $id)
     {
         $agenda = $this->milik($request, $id);
+        $hadirOtomatis = KehadiranGuru::where('id_jadwal', $agenda->id_jadwal)->whereDate('tanggal', $agenda->tanggal)
+            ->where('status', 'Hadir')->where('dicatat_oleh', $request->user()->id_pengguna);
         $berkas = LampiranAgenda::where('id_agenda', $id)->pluck('path_berkas');
         try {
             DB::transaction(function () use ($agenda, $request, $id) {
                 LampiranAgenda::where('id_agenda', $id)->delete();
                 DB::table('presensi_siswa')->where('id_agenda', $id)->delete();
                 $this->log($request, 'Hapus', $id, $agenda->toArray(), null);
+                $hadirOtomatis->delete();
                 $agenda->delete();
             });
         } catch (\Throwable $e) {
@@ -183,33 +190,6 @@ class GuruPengajarController extends Controller
         }
 
         Storage::disk('local')->delete($berkas->all());
-
-        return response()->json(['success' => true]);
-    }
-
-    public function simpanPresensi(Request $request, int $id)
-    {
-        $agenda = $this->milik($request, $id)->load('jadwal');
-        $data = $request->validate([
-            'presensi' => ['required', 'array', 'min:1'],
-            'presensi.*.id_siswa' => ['required', 'integer', 'distinct'],
-            'presensi.*.status' => ['required', 'in:Hadir,Sakit,Izin,Alpa'],
-            'presensi.*.keterangan' => ['nullable', 'string', 'max:500'],
-        ]);
-        $ids = collect($data['presensi'])->pluck('id_siswa');
-        $valid = DB::table('siswa')->where('id_kelas', $agenda->jadwal->id_kelas)
-            ->where('status_aktif', true)->whereIn('id_siswa', $ids)->count();
-        if ($valid !== $ids->count()) {
-            return response()->json(['message' => 'Ada siswa yang bukan anggota kelas ini.'], 422);
-        }
-        $now = now();
-        DB::table('presensi_siswa')->upsert(
-            collect($data['presensi'])->map(fn ($i) => [
-                'id_agenda' => $id, 'id_siswa' => $i['id_siswa'], 'status' => $i['status'],
-                'keterangan' => $i['keterangan'] ?? null, 'created_at' => $now, 'updated_at' => $now,
-            ])->all(),
-            ['id_agenda', 'id_siswa'], ['status', 'keterangan', 'updated_at']
-        );
 
         return response()->json(['success' => true]);
     }
@@ -241,6 +221,17 @@ class GuruPengajarController extends Controller
         abort_unless(Storage::disk('local')->exists($l->path_berkas), 404, 'File tidak ditemukan.');
 
         return Storage::disk('local')->download($l->path_berkas, $l->nama_berkas);
+    }
+
+    /** Guru yang mengisi agenda otomatis tercatat hadir (tidak menimpa status yang sudah dicatat orang lain). */
+    private function catatHadir(Request $request, Agenda $agenda): void
+    {
+        $idGuru = DB::table('jadwal_pelajaran')->where('id_jadwal', $agenda->id_jadwal)->value('id_guru');
+        KehadiranGuru::firstOrCreate(
+            ['id_jadwal' => $agenda->id_jadwal, 'tanggal' => $agenda->tanggal],
+            ['id_guru_terjadwal' => $idGuru, 'id_guru_aktual' => $request->user()->guru->id_guru,
+             'status' => 'Hadir', 'dicatat_oleh' => $request->user()->id_pengguna]
+        );
     }
 
     private function milik(Request $request, int $id): Agenda

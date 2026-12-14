@@ -286,9 +286,10 @@
                     <tr class="bg-[#F8FAFC] text-[10px] sm:text-[11px] font-bold tracking-wider text-slate-400 uppercase">
                         <th class="py-3.5 px-4 rounded-l-xl">NAMA GURU</th>
                         <th class="py-3.5 px-4">HADIR</th>
-                        <th class="py-3.5 px-4">IZIN TUGAS</th>
-                        <th class="py-3.5 px-4">SAKIT TUGAS</th>
-                        <th class="py-3.5 px-4">BELUM</th>
+                        <th class="py-3.5 px-4">IZIN</th>
+                        <th class="py-3.5 px-4">SAKIT</th>
+                        <th class="py-3.5 px-4">DINAS/TUGAS</th>
+                        <th class="py-3.5 px-4">TANPA KETERANGAN</th>
                         <th class="py-3.5 px-4 rounded-r-xl">PERSENTASE</th>
                     </tr>
                 `;
@@ -303,7 +304,8 @@
                         <td class="py-4 px-4 text-slate-600 whitespace-nowrap">${row.hadir}</td>
                         <td class="py-4 px-4 text-slate-600 whitespace-nowrap">${row.izin}</td>
                         <td class="py-4 px-4 text-slate-600 whitespace-nowrap">${row.sakit}</td>
-                        <td class="py-4 px-4 text-slate-600 whitespace-nowrap">${row.alpa}</td>
+                        <td class="py-4 px-4 text-slate-600 whitespace-nowrap">${row.dinas}</td>
+                        <td class="py-4 px-4 text-slate-600 whitespace-nowrap">${row.tanpa}</td>
                         <td class="py-4 px-4 font-semibold text-slate-800 whitespace-nowrap">${row.persentase}</td>
                     </tr>
                 `).join('');

@@ -9,7 +9,7 @@
             Presensi
         </h1>
         <p class="text-xs sm:text-sm text-slate-500 mt-1">
-            Ceklis Siswa Yang Tidak Hadir Di Kelas
+            Pilih status kehadiran setiap siswa: Hadir, Izin, Sakit, Alpa, atau Dispen.
         </p>
     </div>
 
@@ -34,6 +34,12 @@
 
         {{-- Tabel 2 Pasang Kolom --}}
         <div class="overflow-x-auto">
+            <div class="px-5 pt-4 pb-2">
+                <label for="ketuaSesiSelect" class="block text-xs font-bold text-slate-800 mb-2">Pelajaran</label>
+                <select id="ketuaSesiSelect" onchange="ubahSesi()" class="w-full sm:w-96 rounded-xl border border-slate-200/90 bg-white px-3 py-2.5 text-sm">
+                    @forelse ($sesiList as $x)<option value="{{ $x['idJadwal'] }}">{{ $x['label'] }}{{ $x['punyaAgenda'] ? '' : ' (agenda belum diisi guru)' }}</option>@empty<option value="">Tidak ada pelajaran hari ini</option>@endforelse
+                </select>
+            </div>
             <table class="w-full min-w-[720px] text-left border-collapse">
                 <thead>
                     <tr class="bg-[#F8FAFC] text-[10px] sm:text-[11px] font-bold tracking-wider text-slate-400 uppercase">
@@ -50,7 +56,7 @@
         {{-- Footer Tabel & Tombol Simpan --}}
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pt-6 mt-2">
             <p id="ketuaStudentRangeLabel" class="text-xs text-slate-400">
-                1&ndash;6 dari 36 siswa
+                1&ndash;6 dari {{ $daftarSiswa->count() }} siswa
             </p>
 
             <button
@@ -94,7 +100,7 @@
             </h3>
 
             <p id="ketuaPresensiSavedText" class="text-xs sm:text-[13px] text-slate-500 mt-3 leading-relaxed">
-                Data kehadiran 36 siswa kelas X IPA 1 telah disimpan.
+                Presensi {{ $daftarSiswa->count() }} siswa kelas {{ $kelas->nama_kelas }} tersimpan.
             </p>
 
             <div class="mt-8">
@@ -110,108 +116,70 @@
     </div>
 
     <script>
-        const ketuaStudents = [
-            { id: 1, nama: 'Andi Pratama', nisn: '0102456320', absent: false },
-            { id: 2, nama: 'Aulia Putri', nisn: '0102456321', absent: false },
-            { id: 3, nama: 'Bima Saputra', nisn: '0102456322', absent: false },
-            { id: 4, nama: 'Citra Lestari', nisn: '0102456323', absent: false },
-            { id: 5, nama: 'Dimas Arya', nisn: '0102456324', absent: false },
-            { id: 6, nama: 'Dinda Safitri', nisn: '0102456325', absent: false },
-            { id: 7, nama: 'Eka Prasetyo', nisn: '0102456326', absent: false },
-            { id: 8, nama: 'Fajar Nugraha', nisn: '0102456327', absent: false },
-            { id: 9, nama: 'Fitriani Rahma', nisn: '0102456328', absent: false },
-            { id: 10, nama: 'Galih Permana', nisn: '0102456329', absent: false },
-            { id: 11, nama: 'Gita Nirmala', nisn: '0102456330', absent: false },
-            { id: 12, nama: 'Hadi Wijaya', nisn: '0102456331', absent: false }
-        ];
+        const ketuaStudents = @json($daftarSiswa);
+        const KELAS_NAMA = @json($kelas->nama_kelas);
 
-        function toggleStudentAbsent(id) {
-            const student = ketuaStudents.find(s => s.id === id);
-            if (student) {
-                student.absent = !student.absent;
-            }
+        const OPSI = @json($opsiStatus);
+        const SESI = @json($sesiList);
+        const TERSIMPAN = @json((object) $tersimpan);
+        const PRESENSI_URL = @json(route('kelas.presensi.store'));
+        let sesiAktif = SESI.length ? SESI[0].idJadwal : null;
+        const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+        function muatStatus() {
+            const tersimpan = TERSIMPAN[sesiAktif] || {};
+            ketuaStudents.forEach(s => { const t = tersimpan[s.id]; s.status = t ? t.status : 'Hadir'; s.ket = t ? (t.ket || '') : ''; });
+            renderKetuaPresensiTable();
+        }
+        function ubahSesi() { sesiAktif = Number(document.getElementById('ketuaSesiSelect').value) || null; muatStatus(); }
+        function ubahStatus(id, v) { const s = ketuaStudents.find(x => x.id === id); s.status = v; if (v === 'Hadir') s.ket = ''; renderKetuaPresensiTable(); }
+        function ubahKet(id, v) { ketuaStudents.find(x => x.id === id).ket = v; }
+
+        function sel(s) {
+            const warna = s.status === 'Hadir' ? 'border-slate-200' : 'border-amber-300 bg-amber-50/50';
+            return `<select onchange="ubahStatus(${s.id}, this.value)" aria-label="Status ${esc(s.nama)}" class="rounded-lg border ${warna} px-2 py-1.5 text-xs font-semibold text-slate-700 focus:outline-none">
+                    ${OPSI.map(o => `<option value="${esc(o)}" ${o === s.status ? 'selected' : ''}>${esc(o)}</option>`).join('')}
+                </select>
+                ${s.status !== 'Hadir' ? `<input type="text" value="${esc(s.ket)}" oninput="ubahKet(${s.id}, this.value)" placeholder="Keterangan (opsional)" class="mt-2 block w-full rounded-lg border border-slate-200 px-2 py-1.5 text-xs focus:outline-none focus:border-[#0066FF]">` : ''}`;
+        }
+        function sel2(s) {
+            return `<td class="py-3.5 px-4"><p class="font-bold text-slate-800">${esc(s.nama)}</p><p class="text-[11px] text-slate-400 mt-0.5">${esc(s.nisn)}</p></td>
+                    <td class="py-3.5 px-4">${sel(s)}</td>`;
         }
 
         function renderKetuaPresensiTable() {
-            const keyword = document.getElementById('searchKetuaStudentInput').value.trim().toLowerCase();
-            const filtered = ketuaStudents.filter(s =>
-                s.nama.toLowerCase().includes(keyword) || s.nisn.toLowerCase().includes(keyword)
-            );
-
+            const kw = document.getElementById('searchKetuaStudentInput').value.trim().toLowerCase();
+            const filtered = ketuaStudents.filter(s => s.nama.toLowerCase().includes(kw) || s.nisn.toLowerCase().includes(kw));
             const tbody = document.getElementById('ketuaPresensiTableBody');
-            if (filtered.length === 0) {
-                tbody.innerHTML = `
-                    <tr>
-                        <td colspan="4" class="py-10 text-center text-xs text-slate-400">
-                            Tidak ada nama atau NISN siswa yang cocok.
-                        </td>
-                    </tr>
-                `;
-                document.getElementById('ketuaStudentRangeLabel').textContent = '0 dari 36 siswa';
+            if (!filtered.length) {
+                tbody.innerHTML = '<tr><td colspan="4" class="py-10 text-center text-xs text-slate-400">Tidak ada nama atau NISN siswa yang cocok.</td></tr>';
+                document.getElementById('ketuaStudentRangeLabel').textContent = '0 dari ' + ketuaStudents.length + ' siswa';
                 return;
             }
-
             const half = Math.ceil(filtered.length / 2);
-            const leftCol = filtered.slice(0, half);
-            const rightCol = filtered.slice(half);
-
-            let rowsHtml = '';
-            for (let i = 0; i < leftCol.length; i++) {
-                const left = leftCol[i];
-                const right = rightCol[i];
-
-                rowsHtml += `
-                    <tr class="hover:bg-slate-50/70 transition">
-                        <td class="py-3.5 px-4">
-                            <p class="font-bold text-slate-800">${left.nama}</p>
-                            <p class="text-[11px] text-slate-400 mt-0.5">${left.nisn}</p>
-                        </td>
-                        <td class="py-3.5 px-4 text-center">
-                            <input
-                                type="checkbox"
-                                ${left.absent ? 'checked' : ''}
-                                onchange="toggleStudentAbsent(${left.id})"
-                                aria-label="Tandai ${left.nama} tidak hadir"
-                                class="w-4 h-4 rounded border-slate-300 text-[#0066FF] focus:ring-[#0066FF] cursor-pointer"
-                            >
-                        </td>
-                        ${right ? `
-                            <td class="py-3.5 px-4">
-                                <p class="font-bold text-slate-800">${right.nama}</p>
-                                <p class="text-[11px] text-slate-400 mt-0.5">${right.nisn}</p>
-                            </td>
-                            <td class="py-3.5 px-4 text-center">
-                                <input
-                                    type="checkbox"
-                                    ${right.absent ? 'checked' : ''}
-                                    onchange="toggleStudentAbsent(${right.id})"
-                                    aria-label="Tandai ${right.nama} tidak hadir"
-                                    class="w-4 h-4 rounded border-slate-300 text-[#0066FF] focus:ring-[#0066FF] cursor-pointer"
-                                >
-                            </td>
-                        ` : `
-                            <td class="py-3.5 px-4"></td>
-                            <td class="py-3.5 px-4"></td>
-                        `}
-                    </tr>
-                `;
+            let rows = '';
+            for (let i = 0; i < half; i++) {
+                const l = filtered[i], r = filtered[half + i];
+                rows += `<tr class="hover:bg-slate-50/70 transition align-top">${sel2(l)}${r ? sel2(r) : '<td></td><td></td>'}</tr>`;
             }
-
-            tbody.innerHTML = rowsHtml;
-            document.getElementById('ketuaStudentRangeLabel').innerHTML = `1&ndash;${filtered.length} dari 36 siswa`;
+            tbody.innerHTML = rows;
+            document.getElementById('ketuaStudentRangeLabel').innerHTML = `1&ndash;${filtered.length} dari ${ketuaStudents.length} siswa`;
         }
 
-        function saveKetuaPresensi() {
-            const absentCount = ketuaStudents.filter(s => s.absent).length;
-            const presentCount = 36 - absentCount;
-
-            document.getElementById('ketuaPresensiSavedText').textContent =
-                `Tercatat ${presentCount} siswa hadir dan ${absentCount} siswa tidak hadir di kelas X IPA 1.`;
-
+        async function saveKetuaPresensi() {
+            if (!sesiAktif) return alert('Tidak ada pelajaran hari ini.');
+            const res = await api(PRESENSI_URL, 'POST', { id_jadwal: sesiAktif,
+                presensi: ketuaStudents.map(s => ({ id_siswa: s.id, status: s.status, keterangan: s.ket || null })) });
+            if (!res.ok) return alert(res.msg);
+            TERSIMPAN[sesiAktif] = Object.fromEntries(ketuaStudents.map(s => [s.id, { status: s.status, ket: s.ket }]));
+            const hitung = OPSI.map(o => [o, ketuaStudents.filter(s => s.status === o).length]).filter(x => x[1]).map(x => `${x[1]} ${x[0].toLowerCase()}`).join(', ');
+            document.getElementById('ketuaPresensiSavedText').textContent = `Tersimpan di kelas ${KELAS_NAMA}: ${hitung}.`;
             const modal = document.getElementById('ketuaPresensiSavedModal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
         }
+
+        document.addEventListener('DOMContentLoaded', muatStatus);
 
         function closeModal(id) {
             const modal = document.getElementById(id);

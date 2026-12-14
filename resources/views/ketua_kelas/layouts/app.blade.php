@@ -8,6 +8,18 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+<meta name="csrf-token" content="{{ csrf_token() }}">
+<script>
+async function api(url, method, body) {
+    try {
+        const r = await fetch(url, { method, headers: { 'Content-Type': 'application/json', 'Accept': 'application/json',
+            'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content }, body: body ? JSON.stringify(body) : undefined });
+        const d = await r.json().catch(() => ({}));
+        if (r.ok) return { ok: true, data: d };
+        return { ok: false, msg: d.errors ? Object.values(d.errors).flat().join(' ') : (d.message || 'Terjadi kesalahan.') };
+    } catch (e) { return { ok: false, msg: 'Tidak bisa terhubung ke server.' }; }
+}
+</script>
 </head>
 <body class="bg-[#F6F8FC] text-slate-800 antialiased">
 
@@ -28,7 +40,7 @@
             <div>
                 {{-- Brand Logo --}}
                 <div class="px-5 pt-6 pb-5 border-b border-slate-100">
-                    <a href="{{ url('/ketua_kelas') }}" class="flex items-center gap-2.5">
+                    <a href="{{ route('kelas.dashboard') }}" class="flex items-center gap-2.5">
                         <span class="w-8 h-8 rounded-xl bg-[#EDF4FC] text-[#0066FF] flex items-center justify-center shrink-0">
                             <svg class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
@@ -48,8 +60,8 @@
                     <nav class="space-y-1">
                         {{-- Dashboard --}}
                         <a
-                            href="{{ url('/ketua_kelas') }}"
-                            class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition {{ request()->is('ketua_kelas') ? 'bg-[#EDF4FC] text-[#0066FF]' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}"
+                            href="{{ route('kelas.dashboard') }}"
+                            class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition {{ request()->routeIs('kelas.dashboard') ? 'bg-[#EDF4FC] text-[#0066FF]' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}"
                         >
                             <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <rect width="7" height="7" x="3" y="3" rx="1"/>
@@ -62,8 +74,8 @@
 
                         {{-- Jadwal kelas --}}
                         <a
-                            href="{{ url('/ketua_kelas/jadwal_kelas') }}"
-                            class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition {{ request()->is('ketua_kelas/jadwal_kelas*') ? 'bg-[#EDF4FC] text-[#0066FF]' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}"
+                            href="{{ route('kelas.jadwal') }}"
+                            class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition {{ request()->routeIs('kelas.jadwal') ? 'bg-[#EDF4FC] text-[#0066FF]' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}"
                         >
                             <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <rect width="18" height="18" x="3" y="4" rx="2" ry="2"/>
@@ -76,8 +88,8 @@
 
                         {{-- Konfirmasi guru --}}
                         <a
-                            href="{{ url('/ketua_kelas/konfirmasi_guru') }}"
-                            class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition {{ request()->is('ketua_kelas/konfirmasi_guru*') ? 'bg-[#EDF4FC] text-[#0066FF]' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}"
+                            href="{{ route('kelas.konfirmasi') }}"
+                            class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition {{ request()->routeIs('kelas.konfirmasi') ? 'bg-[#EDF4FC] text-[#0066FF]' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}"
                         >
                             <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <polyline points="9 11 12 14 22 4"/>
@@ -88,8 +100,8 @@
 
                         {{-- Presensi --}}
                         <a
-                            href="{{ url('/ketua_kelas/presensi') }}"
-                            class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition {{ request()->is('ketua_kelas/presensi*') ? 'bg-[#EDF4FC] text-[#0066FF]' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}"
+                            href="{{ route('kelas.presensi') }}"
+                            class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition {{ request()->routeIs('kelas.presensi') ? 'bg-[#EDF4FC] text-[#0066FF]' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}"
                         >
                             <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <polyline points="9 11 12 14 22 4"/>
@@ -100,8 +112,8 @@
 
                         {{-- Riwayat konfirmasi --}}
                         <a
-                            href="{{ url('/ketua_kelas/riwayat_konfirmasi') }}"
-                            class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition {{ request()->is('ketua_kelas/riwayat_konfirmasi*') ? 'bg-[#EDF4FC] text-[#0066FF]' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}"
+                            href="{{ route('kelas.riwayat') }}"
+                            class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition {{ request()->routeIs('kelas.riwayat') ? 'bg-[#EDF4FC] text-[#0066FF]' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}"
                         >
                             <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <rect width="18" height="18" x="3" y="4" rx="2" ry="2"/>
@@ -133,7 +145,7 @@
                 </div>
 
                 <a
-                    href="{{ url('/') }}"
+                    href="#" onclick="event.preventDefault(); document.getElementById('logoutForm').submit();"
                     class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-500 hover:bg-slate-50 hover:text-slate-800 transition"
                 >
                     <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -145,6 +157,7 @@
                 </a>
             </div>
         </aside>
+        <form id="logoutForm" action="{{ route('logout') }}" method="POST" class="hidden">@csrf</form>
 
         {{-- ==================== AREA KONTEN UTAMA ==================== --}}
         <div class="flex-1 min-w-0 flex flex-col">

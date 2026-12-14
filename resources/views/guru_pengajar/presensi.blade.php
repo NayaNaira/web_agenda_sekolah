@@ -61,14 +61,6 @@
             </div>
         </div>
 
-        {{-- Tombol Tandai Semua Hadir --}}
-        <button
-            type="button"
-            onclick="markAllStudentsPresent()"
-            class="self-start lg:self-auto inline-flex items-center justify-center bg-[#EDF4FC] hover:bg-blue-100/80 active:scale-[0.99] text-[#0066FF] font-semibold text-xs px-5 py-2.5 rounded-xl transition cursor-pointer"
-        >
-            Tandai semua hadir
-        </button>
     </div>
 
     {{-- ==================== LAYOUT 2 KOLOM ==================== --}}
@@ -201,6 +193,13 @@
                             1
                         </span>
                     </div>
+                    {{-- Dispen --}}
+                    <div class="bg-[#F8FAFC] rounded-xl p-4 flex flex-col justify-between min-h-[84px]">
+                        <span class="text-xs font-medium text-slate-500">Dispen</span>
+                        <span id="rekapDispenCount" class="font-heading text-xl sm:text-[22px] font-extrabold text-[#EF4444] self-end mt-2">
+                            0
+                        </span>
+                    </div>
                 </div>
             </div>
 
@@ -210,13 +209,6 @@
                     Dengan menyimpan, saya menyatakan presensi sesuai kondisi pembelajaran.
                 </p>
 
-                <button
-                    type="button"
-                    onclick="saveStudentAttendance()"
-                    class="w-full py-3.5 px-5 rounded-xl bg-[#0066FF] hover:bg-[#0052CC] active:scale-[0.99] text-white font-semibold text-xs sm:text-[13px] shadow-xs transition cursor-pointer"
-                >
-                    Simpan presensi
-                </button>
             </div>
         </div>
     </div>
@@ -409,7 +401,17 @@
             if (targetStatus === 'H') return `${base} bg-[#16A34A] text-white shadow-2xs`;
             if (targetStatus === 'I') return `${base} bg-[#0066FF] text-white shadow-2xs`;
             if (targetStatus === 'S') return `${base} bg-[#B45309] text-white shadow-2xs`;
+            if (targetStatus === 'D') return `${base} bg-[#7C3AED] text-white shadow-2xs`;
             return `${base} bg-[#EF4444] text-white shadow-2xs`;
+        }
+
+        function statusBadge(s) {
+            const nama = { H: 'Hadir', I: 'Izin', S: 'Sakit', A: 'Alpa', D: 'Dispen' };
+            const warna = { H: 'bg-emerald-50 text-emerald-700', I: 'bg-blue-50 text-blue-700', S: 'bg-amber-50 text-amber-700', A: 'bg-rose-50 text-rose-700', D: 'bg-violet-50 text-violet-700' };
+            const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+            if (!s.status) return '<span class="inline-flex px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-500">Belum diisi perwakilan kelas</span>';
+            return `<span class="inline-flex px-2.5 py-1 rounded-lg text-[11px] font-bold ${warna[s.status] || ''}">${nama[s.status] || esc(s.status)}</span>` +
+                (s.ket ? `<p class="mt-1.5 text-[11px] text-slate-500">${esc(s.ket)}</p>` : '');
         }
 
         function renderStudentAttendanceTable() {
@@ -446,17 +448,7 @@
                             <p class="text-[11px] text-slate-400 mt-0.5">${student.nisn}</p>
                         </td>
                         <td class="py-3.5 px-4">
-                            <div class="flex items-center gap-2 sm:gap-2.5">
-                                ${['H', 'I', 'S', 'A'].map(code => `
-                                    <button
-                                        type="button"
-                                        onclick="setStudentAttendanceStatus(${student.id}, '${code}')"
-                                        class="${getStatusButtonClass(student.status, code)}"
-                                    >
-                                        ${code}
-                                    </button>
-                                `).join('')}
-                            </div>
+                            ${statusBadge(student)}
                         </td>
                     </tr>
                 `).join('');
@@ -475,7 +467,7 @@
 
         function updateAttendanceSummaryCounters() {
             const roster = getActiveRoster();
-            const counts = { H: 0, I: 0, S: 0, A: 0 };
+            const counts = { H: 0, I: 0, S: 0, A: 0, D: 0 };
 
             roster.forEach(s => {
                 if (counts[s.status] !== undefined) {
@@ -487,6 +479,7 @@
             document.getElementById('rekapIzinCount').textContent = counts.I;
             document.getElementById('rekapSakitCount').textContent = counts.S;
             document.getElementById('rekapAlpaCount').textContent = counts.A;
+            const dp = document.getElementById('rekapDispenCount'); if (dp) dp.textContent = counts.D;
 
             return counts;
         }
@@ -549,19 +542,5 @@
             renderStudentAttendanceTable();
             updateAttendanceSummaryCounters();
         });
-    </script>
-    <script>
-
-const AGENDA_BY_KELAS = @json($agendaByKelas);
-const STATUS_NAMA = { H: 'Hadir', I: 'Izin', S: 'Sakit', A: 'Alpa' };
-async function saveStudentAttendance() {
-    const kelas = document.getElementById('presensiClassSelect').value;
-    const idAgenda = AGENDA_BY_KELAS[kelas];
-    if (!idAgenda) return showPresensiToast('Isi agenda kelas ini dulu sebelum mencatat presensi.');
-    const res = await api(AGENDA_URL + '/' + idAgenda + '/presensi', 'POST', {
-        presensi: getActiveRoster().map(s => ({ id_siswa: s.id, status: STATUS_NAMA[s.status] })) });
-    if (!res.ok) return showPresensiToast(res.msg);
-    showAttendanceSavedModal();
-}
     </script>
 @endsection

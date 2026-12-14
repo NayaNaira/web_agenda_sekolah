@@ -9,7 +9,7 @@
             Riwayat konfirmasi
         </h1>
         <p class="text-xs sm:text-sm text-slate-500 mt-1">
-            Catatan konfirmasi kehadiran guru kelas X IPA 1 oleh Andi Pratama.
+            Catatan konfirmasi kehadiran guru kelas {{ $kelas->nama_kelas }} oleh {{ $siswa->nama_siswa }}.
         </p>
     </div>
 
@@ -23,7 +23,7 @@
 
         <div class="bg-[#EDF4FC]/85 rounded-xl px-5 py-3.5 flex items-center">
             <p class="text-xs sm:text-[13px] font-bold text-[#0066FF]">
-                X IPA 1
+                {{ $kelas->nama_kelas }}
             </p>
         </div>
 
@@ -67,7 +67,7 @@
                         class="w-full sm:w-auto appearance-none bg-[#EDF4FC] hover:bg-blue-100/70 text-[#0052CC] font-semibold text-xs sm:text-sm rounded-xl pl-4 pr-9 py-2.5 focus:outline-none cursor-pointer transition"
                     >
                         <option value="">Semua kelas</option>
-                        <option value="X IPA 1">X IPA 1</option>
+                        <option value="{{ $kelas->nama_kelas }}">{{ $kelas->nama_kelas }}</option>
                     </select>
                     <svg class="w-3 h-3 text-[#0052CC] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                         <path d="M7 10l5 5 5-5z"/>
@@ -81,11 +81,7 @@
                         onchange="handleHistoryFilter()"
                         aria-label="Filter bulan"
                         class="w-full sm:w-auto appearance-none bg-[#EDF4FC] hover:bg-blue-100/70 text-[#0052CC] font-semibold text-xs sm:text-sm rounded-xl pl-4 pr-9 py-2.5 focus:outline-none cursor-pointer transition"
-                    >
-                        <option value="November 2026" selected>November 2026</option>
-                        <option value="Oktober 2026">Oktober 2026</option>
-                        <option value="September 2026">September 2026</option>
-                        <option value="">Semua bulan</option>
+                    ><option value="">Semua bulan</option>@foreach ($daftarBulan as $b)<option value="{{ $b }}" @selected($loop->first)>{{ $b }}</option>@endforeach
                     </select>
                     <svg class="w-3 h-3 text-[#0052CC] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                         <path d="M7 10l5 5 5-5z"/>
@@ -201,7 +197,7 @@
                 </button>
 
                 <a
-                    href="{{ url('/ketua_kelas/konfirmasi_guru') }}"
+                    href="{{ route('kelas.konfirmasi') }}"
                     class="w-full sm:w-52 py-3 px-5 rounded-xl bg-[#0066FF] hover:bg-[#0052CC] text-white font-semibold text-xs sm:text-sm text-center shadow-xs transition"
                 >
                     Konfirmasi kehadiran baru
@@ -212,45 +208,7 @@
 
     {{-- ==================== JAVASCRIPT INTERAKTIF ==================== --}}
     <script>
-        const confirmationHistoryData = [
-            // November 2026 (24 data)
-            { id: 1,  tanggal: '24 Nov 2026', bulan: 'November 2026', kelas: 'X IPA 1', guru: 'Siti Rahmawati', mapel: 'Matematika',         jam: '1–2', status: 'Dikonfirmasi', kehadiran: 'Hadir di kelas', waktu: '07:10 WIB', catatan: 'Guru masuk tepat waktu dan menyampaikan materi Persamaan Linear Tiga Variabel.' },
-            { id: 2,  tanggal: '23 Nov 2026', bulan: 'November 2026', kelas: 'X IPA 1', guru: 'Ahmad Fauzi',    mapel: 'Fisika',             jam: '3–4', status: 'Dikonfirmasi', kehadiran: 'Hadir di kelas', waktu: '08:48 WIB', catatan: 'Praktikum singkat Hukum Newton berjalan kondusif di kelas.' },
-            { id: 3,  tanggal: '21 Nov 2026', bulan: 'November 2026', kelas: 'X IPA 1', guru: 'Dewi Lestari',   mapel: 'Bahasa Indonesia',   jam: '5–6', status: 'Dikonfirmasi', kehadiran: 'Hadir di kelas', waktu: '10:35 WIB', catatan: 'Siswa mengerjakan latihan analisis teks eksposisi secara berkelompok.' },
-            { id: 4,  tanggal: '20 Nov 2026', bulan: 'November 2026', kelas: 'X IPA 1', guru: 'Rina Kusuma',    mapel: 'Kimia',              jam: '1–2', status: 'Dikonfirmasi', kehadiran: 'Hadir di kelas', waktu: '07:12 WIB', catatan: 'Pembahasan ikatan ion dan kovalen selesai sesuai target jam pelajaran.' },
-            { id: 5,  tanggal: '19 Nov 2026', bulan: 'November 2026', kelas: 'X IPA 1', guru: 'Hendra Wijaya',  mapel: 'Biologi',            jam: '3–4', status: 'Dikonfirmasi', kehadiran: 'Hadir di kelas', waktu: '08:50 WIB', catatan: 'Materi klasifikasi makhluk hidup dan pengamatan preparat.' },
-            { id: 6,  tanggal: '18 Nov 2026', bulan: 'November 2026', kelas: 'X IPA 1', guru: 'Maya Sari',      mapel: 'Bahasa Inggris',     jam: '5–6', status: 'Dikonfirmasi', kehadiran: 'Hadir di kelas', waktu: '10:32 WIB', catatan: 'Diskusi narrative text dan presentasi kelompok 1–3.' },
-
-            { id: 7,  tanggal: '17 Nov 2026', bulan: 'November 2026', kelas: 'X IPA 1', guru: 'Siti Rahmawati', mapel: 'Matematika',         jam: '1–2', status: 'Dikonfirmasi', kehadiran: 'Hadir di kelas', waktu: '07:14 WIB', catatan: 'Latihan soal SPLDV halaman 42–44.' },
-            { id: 8,  tanggal: '16 Nov 2026', bulan: 'November 2026', kelas: 'X IPA 1', guru: 'Bambang Sutrisno', mapel: 'Sejarah',          jam: '7–8', status: 'Belum hadir',  kehadiran: 'Belum hadir (tugas mandiri)', waktu: '12:40 WIB', catatan: 'Guru berhalangan hadir karena rapat dinas, kelas mengerjakan tugas rangkuman.' },
-            { id: 9,  tanggal: '14 Nov 2026', bulan: 'November 2026', kelas: 'X IPA 1', guru: 'Ahmad Fauzi',    mapel: 'Fisika',             jam: '3–4', status: 'Dikonfirmasi', kehadiran: 'Hadir di kelas', waktu: '08:45 WIB', catatan: 'Pembahasan soal vektor dan resultan gaya.' },
-            { id: 10, tanggal: '13 Nov 2026', bulan: 'November 2026', kelas: 'X IPA 1', guru: 'Rina Kusuma',    mapel: 'Kimia',              jam: '1–2', status: 'Dikonfirmasi', kehadiran: 'Hadir di kelas', waktu: '07:11 WIB', catatan: 'Kuis singkat konfigurasi elektron berjalan lancar.' },
-            { id: 11, tanggal: '12 Nov 2026', bulan: 'November 2026', kelas: 'X IPA 1', guru: 'Dewi Lestari',   mapel: 'Bahasa Indonesia',   jam: '5–6', status: 'Dikonfirmasi', kehadiran: 'Hadir di kelas', waktu: '10:33 WIB', catatan: 'Membahas struktur teks anekdot.' },
-            { id: 12, tanggal: '11 Nov 2026', bulan: 'November 2026', kelas: 'X IPA 1', guru: 'Hendra Wijaya',  mapel: 'Biologi',            jam: '3–4', status: 'Dikonfirmasi', kehadiran: 'Hadir di kelas', waktu: '08:49 WIB', catatan: 'Materi virus dan peranannya dalam kehidupan.' },
-
-            { id: 13, tanggal: '10 Nov 2026', bulan: 'November 2026', kelas: 'X IPA 1', guru: 'Maya Sari',      mapel: 'Bahasa Inggris',     jam: '5–6', status: 'Dikonfirmasi', kehadiran: 'Hadir di kelas', waktu: '10:30 WIB', catatan: 'Latihan listening dan vocabulary building.' },
-            { id: 14, tanggal: '09 Nov 2026', bulan: 'November 2026', kelas: 'X IPA 1', guru: 'Siti Rahmawati', mapel: 'Matematika',         jam: '1–2', status: 'Dikonfirmasi', kehadiran: 'Hadir di kelas', waktu: '07:09 WIB', catatan: 'Pengenalan sistem pertidaksamaan linear.' },
-            { id: 15, tanggal: '07 Nov 2026', bulan: 'November 2026', kelas: 'X IPA 1', guru: 'Ahmad Fauzi',    mapel: 'Fisika',             jam: '3–4', status: 'Dikonfirmasi', kehadiran: 'Hadir di kelas', waktu: '08:52 WIB', catatan: 'Materi gerak lurus berubah beraturan (GLBB).' },
-            { id: 16, tanggal: '06 Nov 2026', bulan: 'November 2026', kelas: 'X IPA 1', guru: 'Rina Kusuma',    mapel: 'Kimia',              jam: '1–2', status: 'Dikonfirmasi', kehadiran: 'Hadir di kelas', waktu: '07:13 WIB', catatan: 'Pembahasan tabel periodik unsur.' },
-            { id: 17, tanggal: '05 Nov 2026', bulan: 'November 2026', kelas: 'X IPA 1', guru: 'Dewi Lestari',   mapel: 'Bahasa Indonesia',   jam: '5–6', status: 'Dikonfirmasi', kehadiran: 'Hadir di kelas', waktu: '10:36 WIB', catatan: 'Review tugas menulis teks laporan hasil observasi.' },
-            { id: 18, tanggal: '04 Nov 2026', bulan: 'November 2026', kelas: 'X IPA 1', guru: 'Hendra Wijaya',  mapel: 'Biologi',            jam: '3–4', status: 'Dikonfirmasi', kehadiran: 'Hadir di kelas', waktu: '08:47 WIB', catatan: 'Diskusi keanekaragaman hayati tingkat gen dan jenis.' },
-
-            { id: 19, tanggal: '03 Nov 2026', bulan: 'November 2026', kelas: 'X IPA 1', guru: 'Siti Rahmawati', mapel: 'Matematika',         jam: '1–2', status: 'Dikonfirmasi', kehadiran: 'Hadir di kelas', waktu: '07:10 WIB', catatan: 'Pembahasan ulangan harian bab fungsi.' },
-            { id: 20, tanggal: '03 Nov 2026', bulan: 'November 2026', kelas: 'X IPA 1', guru: 'Maya Sari',      mapel: 'Bahasa Inggris',     jam: '5–6', status: 'Dikonfirmasi', kehadiran: 'Hadir di kelas', waktu: '10:34 WIB', catatan: 'Praktik speaking dialog perkenalan.' },
-            { id: 21, tanggal: '02 Nov 2026', bulan: 'November 2026', kelas: 'X IPA 1', guru: 'Ahmad Fauzi',    mapel: 'Fisika',             jam: '3–4', status: 'Dikonfirmasi', kehadiran: 'Hadir di kelas', waktu: '08:46 WIB', catatan: 'Materi gerak lurus beraturan (GLB).' },
-            { id: 22, tanggal: '02 Nov 2026', bulan: 'November 2026', kelas: 'X IPA 1', guru: 'Bambang Sutrisno', mapel: 'Sejarah',          jam: '7–8', status: 'Dikonfirmasi', kehadiran: 'Hadir di kelas', waktu: '12:35 WIB', catatan: 'Materi kerajaan Hindu-Buddha di Nusantara.' },
-            { id: 23, tanggal: '01 Nov 2026', bulan: 'November 2026', kelas: 'X IPA 1', guru: 'Rina Kusuma',    mapel: 'Kimia',              jam: '1–2', status: 'Dikonfirmasi', kehadiran: 'Hadir di kelas', waktu: '07:15 WIB', catatan: 'Pengenalan struktur atom dan nomor massa.' },
-            { id: 24, tanggal: '01 Nov 2026', bulan: 'November 2026', kelas: 'X IPA 1', guru: 'Dewi Lestari',   mapel: 'Bahasa Indonesia',   jam: '5–6', status: 'Dikonfirmasi', kehadiran: 'Hadir di kelas', waktu: '10:31 WIB', catatan: 'Kaidah kebahasaan teks laporan observasi.' },
-
-            // Oktober 2026
-            { id: 25, tanggal: '29 Okt 2026', bulan: 'Oktober 2026',  kelas: 'X IPA 1', guru: 'Siti Rahmawati', mapel: 'Matematika',         jam: '1–2', status: 'Dikonfirmasi', kehadiran: 'Hadir di kelas', waktu: '07:12 WIB', catatan: 'Materi nilai mutlak dan persamaan linear satu variabel.' },
-            { id: 26, tanggal: '27 Okt 2026', bulan: 'Oktober 2026',  kelas: 'X IPA 1', guru: 'Ahmad Fauzi',    mapel: 'Fisika',             jam: '3–4', status: 'Dikonfirmasi', kehadiran: 'Hadir di kelas', waktu: '08:50 WIB', catatan: 'Pengukuran besaran pokok menggunakan jangka sorong.' },
-            { id: 27, tanggal: '24 Okt 2026', bulan: 'Oktober 2026',  kelas: 'X IPA 1', guru: 'Maya Sari',      mapel: 'Bahasa Inggris',     jam: '5–6', status: 'Dikonfirmasi', kehadiran: 'Hadir di kelas', waktu: '10:33 WIB', catatan: 'Pembahasan expression of congratulation.' },
-
-            // September 2026
-            { id: 28, tanggal: '25 Sep 2026', bulan: 'September 2026', kelas: 'X IPA 1', guru: 'Rina Kusuma',   mapel: 'Kimia',              jam: '1–2', status: 'Dikonfirmasi', kehadiran: 'Hadir di kelas', waktu: '07:11 WIB', catatan: 'Keselamatan kerja di laboratorium kimia.' },
-            { id: 29, tanggal: '22 Sep 2026', bulan: 'September 2026', kelas: 'X IPA 1', guru: 'Hendra Wijaya', mapel: 'Biologi',            jam: '3–4', status: 'Dikonfirmasi', kehadiran: 'Hadir di kelas', waktu: '08:48 WIB', catatan: 'Metode ilmiah dan ruang lingkup biologi.' }
-        ];
+        const confirmationHistoryData = @json($rows);
 
         const ITEMS_PER_PAGE = 6;
         let currentPage = 1;
@@ -425,7 +383,7 @@
             document.getElementById('viewDetailKehadiran').textContent = item.kehadiran;
             document.getElementById('viewDetailWaktu').textContent = item.waktu;
             document.getElementById('viewDetailCatatan').textContent = item.catatan;
-            document.getElementById('viewDetailVerifier').textContent = `Dikonfirmasi oleh Andi Pratama (Ketua Kelas ${item.kelas}).`;
+            document.getElementById('viewDetailVerifier').textContent = `Dikonfirmasi oleh {{ $siswa->nama_siswa }} (Ketua Kelas ${item.kelas}).`;
 
             const modal = document.getElementById('viewConfirmationDetailModal');
             modal.classList.remove('hidden');

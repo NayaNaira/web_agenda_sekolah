@@ -9,7 +9,7 @@
             Konfirmasi kehadiran guru
         </h1>
         <p class="text-xs sm:text-sm text-slate-500 mt-1">
-            X IPA 1 &middot; Ketua Kelas: Andi Pratama &middot; Konfirmasi sesuai keadaan sebenarnya.
+            {{ $kelas->nama_kelas }} &middot; Ketua Kelas: {{ $siswa->nama_siswa }} &middot; Konfirmasi sesuai keadaan sebenarnya.
         </p>
     </div>
 
@@ -19,11 +19,9 @@
         {{-- ==================== KOLOM KIRI (8 KOLOM): FORM KONFIRMASI ==================== --}}
         <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200/70 shadow-2xs p-5 sm:p-7">
             <div class="mb-6">
-                <h2 class="font-heading text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">
-                    Matematika
-                </h2>
+                <span id="kfMapel">-</span>
                 <p class="text-xs text-slate-400 mt-1">
-                    Ibu Siti Rahmawati &middot; Jam ke-1&ndash;2 &middot; 07.00&ndash;08.30 WIB
+                    <span id="kfInfo"></span>
                 </p>
 
                 <span
@@ -34,6 +32,15 @@
                 </span>
             </div>
 
+            @if ($sesi->isEmpty())
+                <p class="mb-4 rounded-xl bg-amber-50 text-amber-700 text-xs font-semibold px-4 py-3">Tidak ada pelajaran untuk kelasmu pada hari ini ({{ $hariLabel }}).</p>
+            @endif
+            <div class="mb-6">
+                <label for="kfJadwal" class="block text-xs font-bold text-slate-800 mb-2">Pilih pelajaran</label>
+                <select id="kfJadwal" onchange="pilihSesi()" class="w-full rounded-xl border border-slate-200/90 bg-white px-3 py-2.5 text-sm text-slate-700 focus:outline-none focus:border-[#0066FF]">
+                    @foreach ($sesi as $x)<option value="{{ $x['idJadwal'] }}">Jam ke-{{ $x['jam'] }} · {{ $x['mapel'] }} · {{ $x['guru'] }}</option>@endforeach
+                </select>
+            </div>
             <form onsubmit="submitTeacherConfirmation(event)" class="space-y-6">
                 {{-- Pilihan Status Kehadiran --}}
                 <div>
@@ -89,8 +96,8 @@
                                     <span class="w-2.5 h-2.5 rounded-full bg-[#EF4444] hidden"></span>
                                 </span>
                                 <div>
-                                    <p class="text-xs sm:text-sm font-bold text-[#DC2626]">Belum hadir</p>
-                                    <p class="text-[11px] text-slate-500 mt-0.5">Guru belum tiba di kelas</p>
+                                    <p class="text-xs sm:text-sm font-bold text-[#DC2626]">Tidak hadir</p>
+                                    <p class="text-[11px] text-slate-500 mt-0.5">Guru tidak hadir di kelas</p>
                                 </div>
                             </div>
                         </label>
@@ -98,6 +105,16 @@
                 </div>
 
                 {{-- Catatan Tambahan --}}
+                <div id="alasanWrap" class="hidden">
+                    <label for="alasanTidakHadir" class="block text-xs font-bold text-slate-800 mb-2">Alasan ketidakhadiran</label>
+                    <select id="alasanTidakHadir" class="w-full rounded-xl border border-slate-200/90 bg-white px-3 py-2.5 text-sm text-slate-700 focus:outline-none focus:border-[#0066FF]">
+                        <option value="Tidak Hadir">Tanpa keterangan</option>
+                        <option value="Izin">Izin</option>
+                        <option value="Sakit">Sakit</option>
+                        <option value="Dinas/Tugas">Dinas / Tugas</option>
+                    </select>
+                </div>
+
                 <div>
                     <label for="catatanKonfirmasiInput" class="block text-xs font-bold text-[#0F172A] mb-2">
                         Catatan tambahan
@@ -185,14 +202,14 @@
             </h3>
 
             <div class="text-xs sm:text-[13px] text-slate-500 mt-3 leading-relaxed space-y-0.5">
-                <p>Siti Rahmawati &middot; Matematika &middot; X IPA 1</p>
+                <p id="kfModalInfo"></p>
                 <p id="modalStatusResultText">Status: Hadir</p>
-                <p>Dikonfirmasi oleh Andi Pratama.</p>
+                <p>Dikonfirmasi oleh {{ $siswa->nama_siswa }}.</p>
             </div>
 
             <div class="mt-8 space-y-2.5">
                 <a
-                    href="{{ url('/ketua_kelas/riwayat_konfirmasi') }}"
+                    href="{{ route('kelas.riwayat') }}"
                     class="w-full py-3.5 px-5 rounded-xl bg-[#0066FF] hover:bg-[#0052CC] active:scale-[0.99] text-white font-semibold text-xs sm:text-sm text-center block shadow-xs transition"
                 >
                     Lihat riwayat konfirmasi
@@ -232,7 +249,7 @@
             }
         }
 
-        function submitTeacherConfirmation(event) {
+        function tampilkanKonfirmasiLokal(event) {
             event.preventDefault();
             const selected = document.querySelector('input[name="kehadiran_guru"]:checked').value;
 
@@ -264,5 +281,36 @@
                 closeModal('konfirmasiSuccessModal');
             }
         });
+    </script>
+    <script>
+const SESI = @json($sesi);
+const KELAS = @json($kelas->nama_kelas);
+function pilihSesi() {
+    const sel = document.getElementById('kfJadwal'); if (!sel) return;
+    const x = SESI.find(s => String(s.idJadwal) === sel.value);
+    if (!x) return;
+    document.getElementById('kfMapel').textContent = x.mapel;
+    document.getElementById('kfInfo').textContent = `${x.guru} · Jam ke-${x.jam} · ${x.waktu}`;
+    document.getElementById('kfModalInfo').textContent = `${x.guru} · ${x.mapel} · ${KELAS}`;
+    const b = document.getElementById('konfirmasiStatusBadge');
+    b.textContent = x.status ? `Dikonfirmasi (${x.status})` : 'Belum dikonfirmasi';
+}
+async function submitTeacherConfirmation(event) {
+    event.preventDefault();
+    const pilih = document.querySelector('input[name="kehadiran_guru"]:checked').value;
+    const id = Number(document.getElementById('kfJadwal').value);
+    if (!id) return alert('Tidak ada pelajaran untuk dikonfirmasi.');
+    const res = await api(@json(route('kelas.konfirmasi.store')), 'POST', { id_jadwal: id,
+        status: pilih === 'Hadir' ? 'Hadir' : document.getElementById('alasanTidakHadir').value, catatan: document.getElementById('catatanKonfirmasiInput').value.trim() });
+    if (!res.ok) return alert(res.msg);
+    const x = SESI.find(s => s.idJadwal === id); if (x) x.status = pilih === 'Hadir' ? 'Hadir' : document.getElementById('alasanTidakHadir').value;
+    tampilkanKonfirmasiLokal(event);
+}
+function toggleAlasan() {
+    const tidak = document.querySelector('input[name="kehadiran_guru"]:checked').value !== 'Hadir';
+    document.getElementById('alasanWrap').classList.toggle('hidden', !tidak);
+}
+document.querySelectorAll('input[name="kehadiran_guru"]').forEach(r => r.addEventListener('change', toggleAlasan));
+document.addEventListener('DOMContentLoaded', () => { pilihSesi(); toggleAlasan(); });
     </script>
 @endsection

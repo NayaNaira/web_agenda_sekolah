@@ -31,10 +31,11 @@ class KepalaSekolahController extends Controller
         $rows = collect($guru ? $d['laporanGuru'] : $d['laporanKelas'])
             ->when($target && !str_starts_with($target, 'Seluruh'), fn ($c) => $c->where('target', $target))->values();
         $judul = ($guru ? 'Rekap kehadiran guru ' : 'Rekap kehadiran kelas ') . $this->umum()['labelRentang'];
-        $kepala = [$guru ? 'Nama Guru' : 'Kelas', 'Hadir', $guru ? 'Izin' : 'Izin', 'Sakit', $guru ? 'Belum' : 'Alpa', 'Persentase'];
+        $kepala = $guru ? ['Nama Guru', 'Hadir', 'Izin', 'Sakit', 'Dinas/Tugas', 'Tanpa keterangan', 'Persentase'] : ['Kelas', 'Hadir', 'Izin', 'Sakit', 'Alpa', 'Persentase'];
+        $keys = $guru ? ['target', 'hadir', 'izin', 'sakit', 'dinas', 'tanpa', 'persentase'] : ['target', 'hadir', 'izin', 'sakit', 'alpa', 'persentase'];
 
         if ($r->query('format') === 'pdf') {
-            $data = ['judul' => $judul, 'kepala' => $kepala, 'rows' => $rows];
+            $data = ['judul' => $judul, 'kepala' => $kepala, 'rows' => $rows, 'keys' => $keys];
             if (class_exists(\Barryvdh\DomPDF\Facade\Pdf::class)) {
                 return \Barryvdh\DomPDF\Facade\Pdf::loadView('kepala_sekolah.laporan_pdf', $data + ['cetak' => false])
                     ->download(Str::slug($judul) . '.pdf');
@@ -43,12 +44,12 @@ class KepalaSekolahController extends Controller
             return view('kepala_sekolah.laporan_pdf', $data + ['cetak' => true]); // cetak -> "Simpan sebagai PDF"
         }
 
-        return response()->streamDownload(function () use ($kepala, $rows, $judul) {
+        return response()->streamDownload(function () use ($kepala, $rows, $judul, $keys) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
             fputcsv($out, [$judul]);
             fputcsv($out, $kepala);
-            foreach ($rows as $x) fputcsv($out, [$x['target'], $x['hadir'], $x['izin'], $x['sakit'], $x['alpa'], $x['persentase']]);
+            foreach ($rows as $x) fputcsv($out, array_map(fn ($k) => $x[$k], $keys));
             fclose($out);
         }, Str::slug($judul) . '.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
@@ -97,7 +98,8 @@ class KepalaSekolahController extends Controller
             $s === 'hadir' => 'hadir',
             str_contains($s, 'izin') => 'izin',
             str_contains($s, 'sakit') => 'sakit',
-            default => 'belum', // status lain (tidak hadir, belum dicatat, dll)
+            str_contains($s, 'dinas') || str_contains($s, 'tugas') => 'dinas',
+            default => 'tanpa', // Tidak Hadir = tanpa keterangan
         };
     }
 
@@ -109,7 +111,7 @@ class KepalaSekolahController extends Controller
         $g = ['hadir' => 0, 'izin' => 0, 'belum' => 0];
         foreach (DB::table('kehadiran_guru')->whereDate('tanggal', $t)->selectRaw('status, COUNT(*) as n')->groupBy('status')->get() as $r) {
             $j = $this->statusKehadiran($r->status);
-            $g[$j === 'sakit' ? 'izin' : $j] += $r->n;
+            $g[match ($j) { 'hadir' => 'hadir', 'tanpa' => 'belum', default => 'izin' }] += $r->n;
         }
         $gt = array_sum($g);
         $p = DB::table('presensi_siswa as ps')->join('agenda as a', 'a.id_agenda', '=', 'ps.id_agenda')
@@ -184,7 +186,7 @@ class KepalaSekolahController extends Controller
             ->select('g.nama_guru', 'kg.status', 'kg.keterangan', 'k.nama_kelas', 'k.tingkat', 'mp.nama_mapel')->get();
 
         $hasil = $rows->groupBy('nama_guru')->map(function ($g, $nama) use ($label) {
-            $c = ['hadir' => 0, 'izin' => 0, 'sakit' => 0, 'belum' => 0];
+            $c = ['hadir' => 0, 'izin' => 0, 'sakit' => 0, 'dinas' => 0, 'tanpa' => 0];
             foreach ($g as $r) $c[$this->statusKehadiran($r->status)]++;
             $ket = $g->filter(fn ($r) => $this->statusKehadiran($r->status) !== 'hadir' && $r->keterangan)->pluck('keterangan')->unique()->take(2)->implode('; ');
             $total = $g->count();
@@ -192,7 +194,7 @@ class KepalaSekolahController extends Controller
             return ['nama' => $nama, 'bulan' => $label,
                 'tingkat' => $g->pluck('tingkat')->map(fn ($t) => (string) $t)->unique()->values()->all(),
                 'kelas' => $g->pluck('nama_kelas')->unique()->sort()->implode(', '), 'mapel' => $g->pluck('nama_mapel')->unique()->implode(', '),
-                'hadir' => $c['hadir'], 'izin' => $c['izin'], 'sakit' => $c['sakit'], 'belum' => $c['belum'],
+                'hadir' => $c['hadir'], 'izin' => $c['izin'], 'sakit' => $c['sakit'], 'dinas' => $c['dinas'], 'tanpa' => $c['tanpa'],
                 'persentase' => $this->persen($c['hadir'], $total),
                 'catatan' => $ket ?: ($c['hadir'] === $total ? 'Seluruh sesi mengajar terlaksana.' : 'Ada sesi yang belum tercatat hadir.')];
         })->sortBy('nama')->values()->map(fn ($b, $i) => ['id' => $i + 1] + $b)->all();
@@ -214,7 +216,7 @@ class KepalaSekolahController extends Controller
         $hasil = DB::table('kelas')->where('status_aktif', true)->orderBy('nama_kelas')->get()->map(function ($kls) use ($rows, $label) {
             $nama = $kls->nama_kelas;
             $g = $rows->get($nama, collect());
-            $n = fn ($s) => (int) ($g->firstWhere('status', $s)->n ?? 0);
+            $n = fn ($s) => (int) ($g->firstWhere('status', $s)->n ?? 0) + ($s === 'Izin' ? (int) ($g->firstWhere('status', 'Dispen')->n ?? 0) : 0); // Dispen dihitung bersama Izin
             $total = (int) $g->sum('n');
 
             return ['kelas' => $nama, 'tingkat' => [(string) $kls->tingkat], 'bulan' => $label, 'wali' => '-', 'hadir' => $n('Hadir'), 'izin' => $n('Izin'), 'sakit' => $n('Sakit'),
@@ -235,7 +237,7 @@ class KepalaSekolahController extends Controller
             ->whereDate('a.tanggal', '>=', $dari)->whereDate('a.tanggal', '<=', $sampai)
             ->selectRaw('k.nama_kelas as target, ps.status, COUNT(*) as n')->groupBy('target', 'ps.status')->get()->groupBy('target')
             ->map(function ($g, $t) {
-                $n = fn ($s) => (int) ($g->firstWhere('status', $s)->n ?? 0);
+                $n = fn ($s) => (int) ($g->firstWhere('status', $s)->n ?? 0) + ($s === 'Izin' ? (int) ($g->firstWhere('status', 'Dispen')->n ?? 0) : 0); // Dispen dihitung bersama Izin
 
                 return ['target' => $t, 'hadir' => $n('Hadir'), 'izin' => $n('Izin'), 'sakit' => $n('Sakit'), 'alpa' => $n('Alpa'),
                     'persentase' => $this->persen($n('Hadir'), $g->sum('n'))];
@@ -243,10 +245,10 @@ class KepalaSekolahController extends Controller
         $guru = DB::table('kehadiran_guru as kg')->join('guru as g', 'g.id_guru', '=', 'kg.id_guru_terjadwal')
             ->whereDate('kg.tanggal', '>=', $dari)->whereDate('kg.tanggal', '<=', $sampai)->select('g.nama_guru', 'kg.status')->get()
             ->groupBy('nama_guru')->map(function ($g, $t) {
-                $c = ['hadir' => 0, 'izin' => 0, 'sakit' => 0, 'belum' => 0];
+                $c = ['hadir' => 0, 'izin' => 0, 'sakit' => 0, 'dinas' => 0, 'tanpa' => 0];
                 foreach ($g as $r) $c[$this->statusKehadiran($r->status)]++;
 
-                return ['target' => $t, 'hadir' => $c['hadir'], 'izin' => $c['izin'], 'sakit' => $c['sakit'], 'alpa' => $c['belum'],
+                return ['target' => $t, 'hadir' => $c['hadir'], 'izin' => $c['izin'], 'sakit' => $c['sakit'], 'dinas' => $c['dinas'], 'tanpa' => $c['tanpa'],
                     'persentase' => $this->persen($c['hadir'], $g->count())];
             })->sortBy('target')->values()->all();
 

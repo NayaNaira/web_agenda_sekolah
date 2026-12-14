@@ -88,9 +88,10 @@
                     <tr class="bg-[#F8FAFC] text-[10px] sm:text-[11px] font-bold tracking-wider text-slate-400 uppercase">
                         <th class="py-3.5 px-4 rounded-l-xl">NAMA GURU</th>
                         <th class="py-3.5 px-4">HADIR</th>
-                        <th class="py-3.5 px-4">IZIN TUGAS</th>
-                        <th class="py-3.5 px-4">SAKIT TUGAS</th>
-                        <th class="py-3.5 px-4">BELUM</th>
+                        <th class="py-3.5 px-4">IZIN</th>
+                        <th class="py-3.5 px-4">SAKIT</th>
+                        <th class="py-3.5 px-4">DINAS/TUGAS</th>
+                        <th class="py-3.5 px-4">TANPA KETERANGAN</th>
                         <th class="py-3.5 px-4">PERSENTASE</th>
                         <th class="py-3.5 px-4 text-center rounded-r-xl">AKSI</th>
                     </tr>
@@ -138,25 +139,29 @@
                 </span>
             </div>
 
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center mb-5">
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 text-center mb-5">
                 <div class="bg-[#ECFDF5]/80 rounded-xl p-3.5">
                     <p class="text-[11px] font-semibold text-[#059669]">Hadir</p>
                     <p id="teacherModalHadir" class="font-heading text-xl font-extrabold text-[#059669] mt-1">20</p>
                 </div>
 
                 <div class="bg-[#EDF4FC] rounded-xl p-3.5">
-                    <p class="text-[11px] font-semibold text-[#0066FF]">Izin tugas</p>
+                    <p class="text-[11px] font-semibold text-[#0066FF]">Izin</p>
                     <p id="teacherModalIzin" class="font-heading text-xl font-extrabold text-[#0066FF] mt-1">0</p>
                 </div>
 
                 <div class="bg-[#FEF3C7]/80 rounded-xl p-3.5">
-                    <p class="text-[11px] font-semibold text-[#D97706]">Sakit tugas</p>
+                    <p class="text-[11px] font-semibold text-[#D97706]">Sakit</p>
                     <p id="teacherModalSakit" class="font-heading text-xl font-extrabold text-[#D97706] mt-1">0</p>
                 </div>
 
                 <div class="bg-[#F8FAFC] rounded-xl p-3.5">
-                    <p class="text-[11px] font-semibold text-slate-500">Belum</p>
-                    <p id="teacherModalBelum" class="font-heading text-xl font-extrabold text-slate-700 mt-1">0</p>
+                    <p class="text-[11px] font-semibold text-slate-500">Dinas/Tugas</p>
+                    <p id="teacherModalDinas" class="font-heading text-xl font-extrabold text-slate-700 mt-1">0</p>
+                </div>
+                <div class="bg-[#F8FAFC] rounded-xl p-3.5">
+                    <p class="text-[11px] font-semibold text-slate-500">Tanpa keterangan</p>
+                    <p id="teacherModalTanpa" class="font-heading text-xl font-extrabold text-slate-700 mt-1">0</p>
                 </div>
             </div>
 
@@ -206,7 +211,7 @@
 
         function updateTeacherStats() {
             const h = filteredTeachers.reduce((a, t) => a + t.hadir, 0);
-            const total = filteredTeachers.reduce((a, t) => a + t.hadir + t.izin + t.sakit + t.belum, 0);
+            const total = filteredTeachers.reduce((a, t) => a + t.hadir + t.izin + t.sakit + t.dinas + t.tanpa, 0);
             document.getElementById('statTeacherCountLabel').textContent = `${filteredTeachers.length} guru`;
             document.getElementById('statTeacherPctLabel').textContent = (total ? (h / total * 100).toFixed(1).replace('.', ',').replace(/,0$/, '') : '0') + '% kehadiran';
         }
@@ -270,7 +275,8 @@
                         <td class="py-4 px-4 text-slate-600 whitespace-nowrap">${item.hadir}</td>
                         <td class="py-4 px-4 text-slate-600 whitespace-nowrap">${item.izin}</td>
                         <td class="py-4 px-4 text-slate-600 whitespace-nowrap">${item.sakit}</td>
-                        <td class="py-4 px-4 text-slate-600 whitespace-nowrap">${item.belum}</td>
+                        <td class="py-4 px-4 text-slate-600 whitespace-nowrap">${item.dinas}</td>
+                        <td class="py-4 px-4 text-slate-600 whitespace-nowrap">${item.tanpa}</td>
                         <td class="py-4 px-4 font-semibold text-slate-800 whitespace-nowrap">${item.persentase}</td>
                         <td class="py-4 px-4 text-center whitespace-nowrap">
                             <button
@@ -363,7 +369,8 @@
             document.getElementById('teacherModalHadir').textContent = item.hadir;
             document.getElementById('teacherModalIzin').textContent = item.izin;
             document.getElementById('teacherModalSakit').textContent = item.sakit;
-            document.getElementById('teacherModalBelum').textContent = item.belum;
+            document.getElementById('teacherModalDinas').textContent = item.dinas;
+            document.getElementById('teacherModalTanpa').textContent = item.tanpa;
             document.getElementById('teacherModalKelas').textContent = item.kelas;
             document.getElementById('teacherModalMapel').textContent = item.mapel;
             document.getElementById('teacherModalCatatan').textContent = item.catatan;

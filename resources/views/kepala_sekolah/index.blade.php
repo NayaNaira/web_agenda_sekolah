@@ -200,7 +200,7 @@
                                 stroke-dasharray="255 289"
                                 stroke-dashoffset="0"
                             />
-                            {{-- Segment Izin / sakit tugas (Biru) --}}
+                            {{-- Segment Izin / sakit / dinas (Biru) --}}
                             <circle
                                 cx="60"
                                 cy="60"
@@ -211,7 +211,7 @@
                                 stroke-dasharray="14 289"
                                 stroke-dashoffset="-259"
                             />
-                            {{-- Segment Belum konfirmasi (Amber) --}}
+                            {{-- Segment Tanpa keterangan (Amber) --}}
                             <circle
                                 cx="60"
                                 cy="60"
@@ -257,7 +257,7 @@
                 <div class="flex items-center justify-between">
                     <span class="inline-flex items-center gap-2 text-slate-600">
                         <span class="w-2 h-2 rounded-full bg-[#D97706]"></span>
-                        Belum konfirmasi
+                        Tidak hadir / belum tercatat
                     </span>
                     <span id="legendBelumCount" class="font-bold text-slate-800">1</span>
                 </div>

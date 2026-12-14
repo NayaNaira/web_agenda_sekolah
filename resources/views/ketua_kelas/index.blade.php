@@ -10,7 +10,7 @@
                 Dashboard Ketua Kelas
             </h1>
             <p class="text-xs sm:text-sm text-slate-500 mt-1">
-                Halo, Andi Pratama. Pastikan pembelajaran kelasmu tercatat.
+                Halo, {{ $siswa->nama_siswa }}. Pastikan pembelajaran kelasmu tercatat.
             </p>
         </div>
 
@@ -21,7 +21,7 @@
                 onclick="openKetuaDatePicker()"
                 class="inline-flex items-center gap-2 bg-white border border-slate-200/80 hover:border-[#0066FF] rounded-full px-4 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition cursor-pointer"
             >
-                <span id="ketuaHeaderDateText">Selasa, 24 November 2026</span>
+                <span id="ketuaHeaderDateText">{{ $hariLabel }}</span>
                 <svg class="w-3 h-3 text-slate-400" viewBox="0 0 24 24" fill="currentColor">
                     <path d="M7 10l5 5 5-5z"/>
                 </svg>
@@ -29,7 +29,7 @@
             <input
                 id="ketuaHeaderDateInput"
                 type="date"
-                value="2026-11-24"
+                value="{{ $tanggal }}"
                 onchange="syncKetuaHeaderDate()"
                 class="sr-only"
             >
@@ -43,12 +43,12 @@
                 Sudahkah guru hadir di kelas?
             </h2>
             <p class="text-xs sm:text-[13px] text-blue-100 mt-1">
-                Matematika &middot; Ibu Siti Rahmawati &middot; X IPA 1 &middot; Jam ke-1&ndash;2
+                {{ $banner }}
             </p>
         </div>
 
         <a
-            href="{{ url('/ketua_kelas/konfirmasi_guru') }}"
+            href="{{ route('kelas.konfirmasi') }}"
             class="self-start sm:self-auto inline-flex items-center justify-center gap-1.5 bg-white hover:bg-blue-50 active:scale-[0.99] text-[#0066FF] font-bold text-xs sm:text-[13px] px-5 py-3 rounded-xl shadow-2xs transition shrink-0"
         >
             <span>Konfirmasi kehadiran</span>
@@ -61,8 +61,8 @@
         <div class="bg-white rounded-2xl border border-slate-200/70 shadow-2xs p-5 flex items-start justify-between">
             <div>
                 <p class="text-xs font-medium text-slate-500">Pelajaran hari ini</p>
-                <p class="font-heading text-[26px] font-extrabold text-slate-900 mt-1.5 leading-none">4</p>
-                <p class="text-[11px] font-semibold text-[#10B981] mt-2.5">8 jam pelajaran</p>
+                <p class="font-heading text-[26px] font-extrabold text-slate-900 mt-1.5 leading-none">{{ $jumlah }}</p>
+                <p class="text-[11px] font-semibold text-[#10B981] mt-2.5">{{ $totalJam }} jam pelajaran</p>
             </div>
             <span class="w-1 h-6 rounded-full bg-[#0066FF] shrink-0"></span>
         </div>
@@ -70,8 +70,8 @@
         <div class="bg-white rounded-2xl border border-slate-200/70 shadow-2xs p-5 flex items-start justify-between">
             <div>
                 <p class="text-xs font-medium text-slate-500">Jadwal hari ini</p>
-                <p class="font-heading text-[26px] font-extrabold text-slate-900 mt-1.5 leading-none">2</p>
-                <p class="text-[11px] font-semibold text-[#10B981] mt-2.5">Dari 4 pelajaran</p>
+                <p class="font-heading text-[26px] font-extrabold text-slate-900 mt-1.5 leading-none">{{ $terkonfirmasi }}</p>
+                <p class="text-[11px] font-semibold text-[#10B981] mt-2.5">Dari {{ $jumlah }} pelajaran</p>
             </div>
             <span class="w-1 h-6 rounded-full bg-[#06B6D4] shrink-0"></span>
         </div>
@@ -79,7 +79,7 @@
         <div class="bg-white rounded-2xl border border-slate-200/70 shadow-2xs p-5 flex items-start justify-between">
             <div>
                 <p class="text-xs font-medium text-slate-500">Perlu konfirmasi</p>
-                <p class="font-heading text-[26px] font-extrabold text-slate-900 mt-1.5 leading-none">2</p>
+                <p class="font-heading text-[26px] font-extrabold text-slate-900 mt-1.5 leading-none">{{ $perluKonfirmasi }}</p>
                 <p class="text-[11px] font-semibold text-[#10B981] mt-2.5">Tugas ketua kelas</p>
             </div>
             <span class="w-1 h-6 rounded-full bg-[#0066FF] shrink-0"></span>
@@ -88,7 +88,7 @@
         <div class="bg-white rounded-2xl border border-slate-200/70 shadow-2xs p-5 flex items-start justify-between">
             <div>
                 <p class="text-xs font-medium text-slate-500">Agenda belum diisi</p>
-                <p class="font-heading text-[26px] font-extrabold text-slate-900 mt-1.5 leading-none">1</p>
+                <p class="font-heading text-[26px] font-extrabold text-slate-900 mt-1.5 leading-none">{{ $agendaBelum }}</p>
                 <p class="text-[11px] font-semibold text-[#10B981] mt-2.5">Bantu isi agenda kelas</p>
             </div>
             <span class="w-1 h-6 rounded-full bg-[#06B6D4] shrink-0"></span>
@@ -106,12 +106,12 @@
                         Jadwal hari ini
                     </h2>
                     <p id="ketuaScheduleDateSub" class="text-xs text-slate-400 mt-0.5">
-                        Selasa, 24 November 2026
+                        {{ $hariLabel }}
                     </p>
                 </div>
 
                 <a
-                    href="{{ url('/ketua_kelas/jadwal_kelas') }}"
+                    href="{{ route('kelas.jadwal') }}"
                     class="self-start sm:self-auto inline-flex items-center gap-1.5 bg-[#EDF4FC] hover:bg-blue-100/80 text-[#0066FF] font-semibold text-xs px-4 py-2 rounded-xl transition"
                 >
                     <span>Lihat semua</span>
@@ -153,7 +153,7 @@
                         Catat sesuai kondisi kelas.
                     </p>
                     <a
-                        href="{{ url('/ketua_kelas/konfirmasi_guru') }}"
+                        href="{{ route('kelas.konfirmasi') }}"
                         class="w-full mt-3 inline-flex items-center justify-center gap-1.5 bg-[#EDF4FC] hover:bg-blue-100/80 text-[#0066FF] font-semibold text-xs py-2.5 px-4 rounded-xl transition"
                     >
                         <span>Konfirmasi guru</span>
@@ -169,7 +169,7 @@
                         Bantu catat pembelajaran kelas.
                     </p>
                     <a
-                        href="{{ url('/ketua_kelas/jadwal_kelas') }}"
+                        href="{{ route('kelas.jadwal') }}"
                         class="w-full mt-3 inline-flex items-center justify-center gap-1.5 bg-[#EDF4FC] hover:bg-blue-100/80 text-[#0066FF] font-semibold text-xs py-2.5 px-4 rounded-xl transition"
                     >
                         <span>Isi agenda kelas</span>
@@ -182,7 +182,7 @@
 
     {{-- Footer Prototype --}}
     <p class="text-[11px] text-slate-400 mt-5">
-        Data contoh prototype &middot; Diperbarui 09.15 WIB
+        Diperbarui {{ now()->format('H.i') }} WIB
     </p>
 
     <script>
@@ -192,11 +192,7 @@
             'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
         ];
 
-        const ketuaTodaySchedules = [
-            { waktu: '07.00–08.30', judul: 'Matematika · X IPA 1', sub: 'Ruang 101 · Jam ke-1–2', status: 'Hadir' },
-            { waktu: '08.30–10.00', judul: 'Bahasa Indonesia · X IPA 1', sub: 'Ruang 101 · Jam ke-3–4', status: 'Belum diisi' },
-            { waktu: '10.15–11.45', judul: 'Fisika · X IPA 1', sub: 'Ruang 101 · Jam ke-5–6', status: 'Belum diisi' }
-        ];
+        const ketuaTodaySchedules = @json($jadwalHariIni);
 
         function openKetuaDatePicker() {
             const input = document.getElementById('ketuaHeaderDateInput');
@@ -211,6 +207,8 @@
         function syncKetuaHeaderDate() {
             const val = document.getElementById('ketuaHeaderDateInput').value;
             if (!val) return;
+            location.href = '?tanggal=' + val;
+            return;
             const dateObj = new Date(val + 'T00:00:00');
             const formatted = `${hariIndoKetua[dateObj.getDay()]}, ${dateObj.getDate()} ${bulanIndoKetua[dateObj.getMonth()]} ${dateObj.getFullYear()}`;
             document.getElementById('ketuaHeaderDateText').textContent = formatted;
@@ -222,7 +220,7 @@
             tbody.innerHTML = ketuaTodaySchedules.map(item => {
                 const badge = item.status === 'Hadir'
                     ? `<span class="inline-flex items-center justify-center min-w-[82px] px-3 py-1 rounded-lg text-[11px] font-bold bg-[#ECFDF5] text-[#10B981]">Hadir</span>`
-                    : `<span class="inline-flex items-center justify-center min-w-[82px] px-3 py-1 rounded-lg text-[11px] font-bold bg-[#FEF3C7] text-[#D97706]">Belum diisi</span>`;
+                    : `<span class="inline-flex items-center justify-center min-w-[82px] px-3 py-1 rounded-lg text-[11px] font-bold bg-[#FEF3C7] text-[#D97706]">${item.status}</span>`;
 
                 return `
                     <tr class="hover:bg-slate-50/80 transition">
