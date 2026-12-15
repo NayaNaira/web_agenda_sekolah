@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\RiwayatImporEkspor;
 use App\Support\CrudAccess;
+use App\Support\Panel;
 use App\Support\CrudFormatter;
 use App\Support\CrudQuery;
 use App\Support\ExcelImport;
@@ -12,15 +13,18 @@ use App\Support\ImportException;
 use App\Support\XlsxFile;
 use Dompdf\Dompdf;
 use Dompdf\Options;
-use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 
 /**
- * Impor (Excel/CSV) dan ekspor (Excel/CSV/PDF). Hanya Super Admin (dijaga middleware di route
- * dan dicek ulang di sini).
+ * Impor (Excel/CSV) dan ekspor (Excel/CSV/PDF). Hanya untuk peran yang boleh mengubah data
+ * resource terkait (lihat CrudAccess::canImport dan CrudAccess::canExport).
+ *
+ * Impor berjalan dua tahap lewat pop-up: periksa() memvalidasi berkas tanpa menyimpan,
+ * lalu import() menyimpan datanya.
  */
 class ExcelController extends Controller
 {
@@ -35,17 +39,39 @@ class ExcelController extends Controller
     protected const FORMATS = ['xlsx', 'csv', 'pdf'];
     protected const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
-    protected function resolve(string $resource): array
+    /** @param  'export'|'import'  $kemampuan */
+    protected function resolve(string $resource, string $kemampuan = 'export'): array
     {
         $cfg = config("crud.$resource");
         abort_unless($cfg, 404);
-        abort_unless(
-            Auth::user()?->isSuperAdmin() && CrudAccess::canView($cfg, Auth::user()),
-            403,
-            'Impor dan ekspor hanya dapat dilakukan oleh Super Admin.'
-        );
+
+        if ($kemampuan === 'import') {
+            abort_unless(isset($cfg['import']), 404);
+            abort_unless(
+                CrudAccess::canImport($cfg, Auth::user()),
+                403,
+                'Anda tidak memiliki akses impor untuk data ini.'
+            );
+        } else {
+            abort_unless(
+                CrudAccess::canExport($cfg, Auth::user()),
+                403,
+                'Anda tidak memiliki akses ekspor untuk data ini.'
+            );
+        }
 
         return $cfg;
+    }
+
+    /**
+     * Buang keluaran yang sudah terlanjur tertulis (spasi, baris kosong, atau peringatan PHP)
+     * sebelum berkas biner dikirim. Satu karakter liar saja sudah merusak berkas .xlsx dan .pdf.
+     */
+    protected function bersihkanBuffer(): void
+    {
+        while (ob_get_level() > 0) {
+            @ob_end_clean();
+        }
     }
 
     // ---------------------------------------------------------------- EKSPOR
@@ -55,6 +81,11 @@ class ExcelController extends Controller
         $cfg = $this->resolve($resource);
         $format = strtolower((string) $request->query('format', 'xlsx'));
         abort_unless(in_array($format, self::FORMATS, true), 404);
+
+        if ($format === 'pdf' && ! class_exists(Dompdf::class)) {
+            return back()->with('error', 'Ekspor PDF belum bisa dipakai karena pustaka Dompdf belum terpasang. '
+                . 'Jalankan "composer require dompdf/dompdf" di folder proyek, lalu coba lagi.');
+        }
 
         $term = trim((string) $request->query('q'));
         $max = $format === 'pdf' ? self::MAX_EXPORT_PDF : self::MAX_EXPORT;
@@ -95,6 +126,7 @@ class ExcelController extends Controller
         }
 
         $this->catat('Ekspor', $cfg['title'], $filename, $rows->count(), 'Berhasil', $ket, $format);
+        $this->bersihkanBuffer();
 
         return $response;
     }
@@ -180,8 +212,7 @@ class ExcelController extends Controller
     // GET /admin/{resource}/template?format=xlsx|csv  (default: xlsx)
     public function template(Request $request, string $resource)
     {
-        $cfg = $this->resolve($resource);
-        abort_unless(isset($cfg['import']), 404);
+        $cfg = $this->resolve($resource, 'import');
 
         $columns = $cfg['import']['columns'];
 
@@ -212,12 +243,14 @@ class ExcelController extends Controller
         } else {
             $guide[] = ['Data lama', '', 'Semua baris dibuat sebagai data baru. Jadwal yang bentrok akan ditolak.'];
         }
-        $guide[] = ['Batas', '', 'Maksimal ' . ExcelImport::MAX_ROWS . ' baris dan 5 MB per berkas.'];
+        $guide[] = ['Batas', '', 'Maksimal ' . ExcelImport::maxRowsFor($cfg) . ' baris dan 5 MB per berkas.'];
 
         $tmp = XlsxFile::write([
             ['title' => 'Data', 'rows' => [array_column($columns, 'header')]],
             ['title' => 'Petunjuk', 'rows' => $guide],
         ]);
+
+        $this->bersihkanBuffer();
 
         return response()
             ->download($tmp, 'template-' . Str::slug($cfg['title']) . '.xlsx', ['Content-Type' => self::XLSX])
@@ -225,48 +258,78 @@ class ExcelController extends Controller
     }
 
     // ----------------------------------------------------------------- IMPOR
+    // Impor kini berupa pop-up di halaman daftar; alamat lama diarahkan ke sana
+    // dan pop-upnya langsung dibuka.
     public function importForm(string $resource)
     {
-        $cfg = $this->resolve($resource);
-        abort_unless(isset($cfg['import']), 404);
+        $this->resolve($resource, 'import');
 
-        return view('admin.crud.import', [
-            'resource' => $resource,
-            'cfg' => $cfg,
-            'result' => session('import_result'),
-        ]);
+        return redirect(Panel::route('crud.index', $resource) . '?impor=1');
     }
 
-    public function import(Request $request, string $resource): RedirectResponse
+    /**
+     * Tahap 1-2 pop-up. POST /{resource}/import/periksa
+     *  - tahap=hitung   : cek kolom + hitung jumlah baris ("File Excel dipilih")
+     *  - tahap=validasi : validasi semua baris tanpa menyimpan ("Validasi file")
+     */
+    public function periksa(Request $request, string $resource): JsonResponse
     {
-        $cfg = $this->resolve($resource);
-        abort_unless(isset($cfg['import']), 404);
+        $cfg = $this->resolve($resource, 'import');
+        $this->validasiBerkas($request);
 
-        $request->validate(
-            ['berkas' => ['required', 'file', 'extensions:xlsx,csv', 'mimes:xlsx,csv,txt', 'max:5120']],
-            [
-                'berkas.required' => 'Pilih berkas Excel atau CSV terlebih dahulu.',
-                'berkas.extensions' => 'Berkas harus berformat .xlsx atau .csv.',
-                'berkas.mimes' => 'Isi berkas tidak sesuai dengan format .xlsx atau .csv.',
-                'berkas.max' => 'Ukuran berkas maksimal 5 MB.',
-            ]
-        );
+        $file = $request->file('berkas');
+        $format = strtolower($file->getClientOriginalExtension()) === 'csv' ? 'csv' : 'xlsx';
+        $impor = new ExcelImport($cfg);
+
+        @set_time_limit(300);
+
+        try {
+            if ($request->input('tahap') === 'hitung') {
+                return response()->json([
+                    'ok' => true,
+                    'total' => $impor->preview($file->getRealPath(), $format),
+                    'maks' => ExcelImport::maxRowsFor($cfg),
+                ]);
+            }
+
+            $res = $impor->run($file->getRealPath(), $format, true);
+        } catch (ImportException $e) {
+            return $this->galat($e->getMessage());
+        } catch (\Throwable $e) {
+            report($e);
+
+            return $this->galat('Berkas tidak dapat dibaca. Pastikan berformat .xlsx atau .csv dan tidak rusak.');
+        }
+
+        return response()->json($this->ringkas($cfg, $res));
+    }
+
+    /** Tahap 3 pop-up: simpan data. POST /{resource}/import */
+    public function import(Request $request, string $resource)
+    {
+        $cfg = $this->resolve($resource, 'import');
+        $this->validasiBerkas($request);
 
         $file = $request->file('berkas');
         $nama = $file->getClientOriginalName();
         $format = strtolower($file->getClientOriginalExtension()) === 'csv' ? 'csv' : 'xlsx';
+
+        @set_time_limit(300);
 
         try {
             $res = (new ExcelImport($cfg))->run($file->getRealPath(), $format);
         } catch (ImportException $e) {
             $this->catat('Impor', $cfg['title'], $nama, 0, 'Gagal', $e->getMessage(), $format);
 
-            return back()->with('error', $e->getMessage());
+            return $request->expectsJson()
+                ? $this->galat($e->getMessage())
+                : back()->with('error', $e->getMessage());
         } catch (\Throwable $e) {
             report($e);
             $this->catat('Impor', $cfg['title'], $nama, 0, 'Gagal', 'Berkas tidak dapat dibaca.', $format);
+            $pesan = 'Berkas tidak dapat dibaca. Pastikan berformat .xlsx atau .csv dan tidak rusak.';
 
-            return back()->with('error', 'Berkas tidak dapat dibaca. Pastikan berformat .xlsx atau .csv dan tidak rusak.');
+            return $request->expectsJson() ? $this->galat($pesan) : back()->with('error', $pesan);
         }
 
         $sukses = $res['created'] + $res['updated'];
@@ -279,7 +342,50 @@ class ExcelController extends Controller
 
         $this->catat('Impor', $cfg['title'], $nama, $sukses, $status, Str::limit($ket, 1000, ''), $format);
 
-        return redirect()->route('admin.crud.import', $resource)->with('import_result', $res);
+        if ($request->expectsJson()) {
+            return response()->json($this->ringkas($cfg, $res) + ['status' => $status]);
+        }
+
+        return redirect(Panel::route('crud.index', $resource))
+            ->with($res['failed'] === 0 ? 'success' : 'error', 'Impor ' . Str::lower($cfg['title']) . ' selesai. ' . $ket);
+    }
+
+    protected function validasiBerkas(Request $request): void
+    {
+        $request->validate(
+            ['berkas' => ['required', 'file', 'extensions:xlsx,csv', 'mimes:xlsx,csv,txt', 'max:5120']],
+            [
+                'berkas.required' => 'Pilih berkas Excel atau CSV terlebih dahulu.',
+                'berkas.file' => 'Berkas gagal diunggah. Coba pilih ulang berkasnya.',
+                'berkas.extensions' => 'Berkas harus berformat .xlsx atau .csv.',
+                'berkas.mimes' => 'Isi berkas tidak sesuai dengan format .xlsx atau .csv.',
+                'berkas.max' => 'Ukuran berkas maksimal 5 MB.',
+            ]
+        );
+    }
+
+    /** Ringkasan hasil impor/pemeriksaan untuk pop-up. */
+    protected function ringkas(array $cfg, array $res): array
+    {
+        return [
+            'ok' => true,
+            'total' => $res['total'],
+            'baru' => $res['created'],
+            'diperbarui' => $res['updated'],
+            'valid' => $res['created'] + $res['updated'],
+            'gagal' => $res['failed'],
+            'kolom_nama' => ExcelImport::labelColumn($cfg)['header'],
+            'masalah' => array_map(fn ($e) => [
+                'baris' => $e[0],
+                'pesan' => $e[1],
+                'nama' => $e[2] ?? '',
+            ], $res['errors']),
+        ];
+    }
+
+    protected function galat(string $pesan): JsonResponse
+    {
+        return response()->json(['ok' => false, 'message' => $pesan], 422);
     }
 
     protected function catat(string $aksi, string $modul, string $nama, int $jumlah, string $status, ?string $ket, string $format = 'xlsx'): void

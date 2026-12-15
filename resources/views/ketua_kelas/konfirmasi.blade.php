@@ -145,7 +145,7 @@
                 Suaramu membantu sekolah
             </h2>
             <p class="text-xs text-slate-400 mt-2 leading-relaxed">
-                Konfirmasi ketua kelas menjadi informasi penting bagi guru piket untuk memantau pembelajaran.
+                Konfirmasi ketua kelas menjadi informasi penting bagi admin untuk memantau pembelajaran.
             </p>
 
             <ol class="mt-6 space-y-5 text-xs text-slate-600">

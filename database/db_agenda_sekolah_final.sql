@@ -67,9 +67,8 @@ CREATE TABLE pengguna_peran (
 
 INSERT INTO peran (nama_peran, keterangan) VALUES
 ('Super Admin','Mengelola konfigurasi sistem dan hak akses tertinggi'),
-('Admin','Mengelola data operasional dan koreksi data sesuai kewenangan'),
+('Admin','Mengelola data operasional, memantau kehadiran guru dan agenda harian, serta koreksi data sesuai kewenangan'),
 ('Guru Pengajar','Mengisi agenda dan presensi siswa'),
-('Guru Piket','Memantau kehadiran guru dan agenda harian serta mencatat penggantian'),
 ('Perwakilan Kelas','Memeriksa dan mengonfirmasi agenda kelas'),
 ('Kepala Sekolah','Melihat rekap dan laporan sekolah');
 

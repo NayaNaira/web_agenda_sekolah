@@ -5,6 +5,7 @@ namespace App\Support;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -24,6 +25,16 @@ class ExcelImport
 
     protected array $lookupCache = [];
 
+    /** Mode periksa: baris divalidasi dan dicoba disimpan, lalu seluruhnya dibatalkan. */
+    protected bool $dryRun = false;
+
+    /** Kunci baris yang sudah muncul di berkas ini (untuk mendeteksi duplikat). */
+    protected array $seen = [];
+
+    protected int $currentRow = 0;
+
+    protected ?string $dummyHash = null;
+
     public function __construct(protected array $cfg)
     {
     }
@@ -40,8 +51,31 @@ class ExcelImport
         return in_array('required', $rules, true);
     }
 
-    /** @return array{total:int,created:int,updated:int,failed:int,errors:array} */
-    public function run(string $path, string $format = 'xlsx'): array
+    /** Batas jumlah baris per berkas (bisa diubah per resource lewat import.max_rows). */
+    public static function maxRowsFor(array $cfg): int
+    {
+        return (int) ($cfg['import']['max_rows'] ?? self::MAX_ROWS);
+    }
+
+    /** Kolom yang dipakai sebagai nama baris pada daftar masalah (mis. "Nama Siswa"). */
+    public static function labelColumn(array $cfg): array
+    {
+        $cols = $cfg['import']['columns'];
+
+        foreach ($cols as $c) {
+            if (str_starts_with(Str::lower($c['header']), 'nama')) {
+                return $c;
+            }
+        }
+
+        return $cols[0];
+    }
+
+    /**
+     * Pemeriksaan cepat berkas: memastikan kolom wajib ada dan menghitung
+     * jumlah baris data (tanpa menyimpan apa pun).
+     */
+    public function preview(string $path, string $format = 'xlsx'): int
     {
         $rows = $this->readRows($path, $format);
 
@@ -49,7 +83,65 @@ class ExcelImport
             throw new ImportException('File kosong.');
         }
 
-        $header = array_shift($rows);
+        $this->mapHeader(array_shift($rows));
+
+        return count(array_filter($rows, fn ($r) => ! $this->isEmptyRow($r)));
+    }
+
+    /**
+     * @param  bool  $dryRun  true = hanya memeriksa: semua baris diproses lalu dibatalkan.
+     * @return array{total:int,created:int,updated:int,failed:int,errors:array}
+     */
+    public function run(string $path, string $format = 'xlsx', bool $dryRun = false): array
+    {
+        $rows = $this->readRows($path, $format);
+
+        if (! $rows) {
+            throw new ImportException('File kosong.');
+        }
+
+        $map = $this->mapHeader(array_shift($rows));
+
+        $this->dryRun = $dryRun;
+        $this->seen = [];
+
+        $res = ['total' => 0, 'created' => 0, 'updated' => 0, 'failed' => 0, 'errors' => []];
+
+        if ($dryRun) {
+            DB::beginTransaction();
+        }
+
+        try {
+            foreach ($rows as $n => $raw) {
+                if ($this->isEmptyRow($raw)) {
+                    continue;
+                }
+
+                $excelRow = $n + 2; // baris 1 = header
+                $this->currentRow = $excelRow;
+                $res['total']++;
+
+                try {
+                    $hasil = $this->processRow($raw, $map);
+                    $res[$hasil]++;
+                } catch (ValidationException $e) {
+                    $this->gagal($res, $excelRow, implode(' ', Arr::flatten($e->errors())), $this->rowLabel($raw, $map));
+                } catch (QueryException $e) {
+                    $this->gagal($res, $excelRow, 'Gagal menyimpan: ada data kembar atau relasi yang tidak valid.', $this->rowLabel($raw, $map));
+                }
+            }
+        } finally {
+            if ($dryRun) {
+                DB::rollBack();
+            }
+        }
+
+        return $res;
+    }
+
+    /** Petakan nama kolom (huruf kecil) ke indeksnya; lempar ImportException bila kolom wajib hilang. */
+    protected function mapHeader(array $header): array
+    {
         $map = [];
         foreach ($header as $i => $h) {
             $map[Str::lower(trim((string) $h))] = $i;
@@ -68,35 +160,25 @@ class ExcelImport
             );
         }
 
-        $res = ['total' => 0, 'created' => 0, 'updated' => 0, 'failed' => 0, 'errors' => []];
-
-        foreach ($rows as $n => $raw) {
-            if ($this->isEmptyRow($raw)) {
-                continue;
-            }
-
-            $excelRow = $n + 2; // baris 1 = header
-            $res['total']++;
-
-            try {
-                $hasil = $this->processRow($raw, $map);
-                $res[$hasil]++;
-            } catch (ValidationException $e) {
-                $this->gagal($res, $excelRow, implode(' ', Arr::flatten($e->errors())));
-            } catch (QueryException $e) {
-                $this->gagal($res, $excelRow, 'Gagal menyimpan: ada data kembar atau relasi yang tidak valid.');
-            }
-        }
-
-        return $res;
+        return $map;
     }
 
-    protected function gagal(array &$res, int $row, string $msg): void
+    /** @param  array{total:int,created:int,updated:int,failed:int,errors:array}  $res */
+    protected function gagal(array &$res, int $row, string $msg, string $label = ''): void
     {
         $res['failed']++;
         if (count($res['errors']) < self::MAX_ERRORS_SHOWN) {
-            $res['errors'][] = [$row, $msg];
+            $res['errors'][] = [$row, $msg, $label];
         }
+    }
+
+    protected function rowLabel(array $raw, array $map): string
+    {
+        $col = self::labelColumn($this->cfg);
+        $idx = $map[Str::lower($col['header'])] ?? null;
+        $v = $idx === null ? null : ($raw[$idx] ?? null);
+
+        return is_scalar($v) ? trim((string) $v) : '';
     }
 
     // ------------------------------------------------------------- BACA FILE
@@ -113,9 +195,9 @@ class ExcelImport
 
         $sheet = $book->getSheetByName('Data') ?? $book->getSheet(0);
 
-        if ($sheet->getHighestDataRow() - 1 > self::MAX_ROWS) {
+        if ($sheet->getHighestDataRow() - 1 > self::maxRowsFor($this->cfg)) {
             $book->disconnectWorksheets();
-            throw new ImportException('Maksimal ' . self::MAX_ROWS . ' baris data per berkas. Pecah berkas menjadi beberapa bagian.');
+            throw new ImportException('Maksimal ' . self::maxRowsFor($this->cfg) . ' baris data per berkas. Pecah berkas menjadi beberapa bagian.');
         }
 
         // Nilai mentah: rumus tidak dihitung dan tidak diformat.
@@ -170,8 +252,8 @@ class ExcelImport
             array_pop($rows);
         }
 
-        if (count($rows) - 1 > self::MAX_ROWS) {
-            throw new ImportException('Maksimal ' . self::MAX_ROWS . ' baris data per berkas. Pecah berkas menjadi beberapa bagian.');
+        if (count($rows) - 1 > self::maxRowsFor($this->cfg)) {
+            throw new ImportException('Maksimal ' . self::maxRowsFor($this->cfg) . ' baris data per berkas. Pecah berkas menjadi beberapa bagian.');
         }
 
         return $rows;
@@ -196,11 +278,20 @@ class ExcelImport
 
         $data = [];
         $names = [];
+        $roleCol = null;
+        $roleValue = null;
 
         foreach ($import['columns'] as $col) {
             $idx = $map[Str::lower($col['header'])] ?? null;
             if ($idx === null) {
                 continue; // kolom opsional yang tidak ada di berkas
+            }
+
+            // Kolom peran (relasi banyak-ke-banyak) diproses terpisah dari kolom biasa.
+            if (($col['type'] ?? null) === 'roles') {
+                $roleCol = $col;
+                $roleValue = $this->convert($raw[$idx] ?? null, ['type' => 'text']);
+                continue;
             }
 
             $field = $col['field'];
@@ -223,12 +314,34 @@ class ExcelImport
         // Data lama yang cocok dengan kunci (mis. NIP) akan diperbarui.
         $existing = null;
         $keys = $import['key'] ?? [];
-        if ($keys && Arr::has($data, $keys) && collect($keys)->every(fn ($k) => $data[$k] !== null)) {
+        $keyLengkap = $keys && Arr::has($data, $keys) && collect($keys)->every(fn ($k) => $data[$k] !== null);
+
+        if ($keyLengkap) {
             $q = $this->cfg['model']::query();
             foreach ($keys as $k) {
                 $q->where($k, $data[$k]);
             }
             $existing = $q->first();
+
+            // Kunci yang sama dua kali dalam satu berkas = duplikat.
+            $nilaiKunci = implode(' ', array_map(fn ($k) => (string) $data[$k], $keys));
+            $sig = mb_strtolower($nilaiKunci);
+            if (isset($this->seen[$sig])) {
+                $label = collect($import['columns'])->whereIn('field', $keys)->pluck('header')->implode(' + ');
+                throw ValidationException::withMessages([
+                    $keys[0] => "Duplikat di dalam berkas: {$label} '{$nilaiKunci}' sudah muncul di baris {$this->seen[$sig]}.",
+                ]);
+            }
+            $this->seen[$sig] = $this->currentRow;
+        }
+
+        // Akun sistem (mis. Super Admin/Admin/Kepala Sekolah) hanya dikelola lewat seeder.
+        if ($existing && ! empty($this->cfg['protected_roles']) && method_exists($existing, 'hasRole')
+            && $existing->hasRole(...$this->cfg['protected_roles'])) {
+            throw ValidationException::withMessages([
+                'akun' => 'Akun ini adalah akun sistem (' . implode(', ', $this->cfg['protected_roles'])
+                    . ') dan hanya dapat dikelola lewat seeder.',
+            ]);
         }
 
         // Kolom bool yang dikosongkan: pakai default saat baru, biarkan saat ubah.
@@ -239,6 +352,21 @@ class ExcelImport
                 } else {
                     $data[$col['field']] = (bool) ($fields[$col['field']]['default'] ?? true);
                 }
+            }
+        }
+
+        // Kolom wajib saat membuat data baru (mis. password): data lama boleh dikosongkan.
+        foreach ($import['columns'] as $col) {
+            $f = $col['field'];
+            if (($col['type'] ?? null) === 'roles' || empty($fields[$f]['required_on_create'])) {
+                continue;
+            }
+
+            $kosong = ! array_key_exists($f, $data) || $data[$f] === null;
+            if ($kosong && $existing) {
+                unset($data[$f]);
+            } elseif ($kosong) {
+                throw ValidationException::withMessages([$f => "{$col['header']} wajib diisi untuk data baru."]);
             }
         }
 
@@ -255,6 +383,9 @@ class ExcelImport
 
         Validator::make($data, $rules, self::messages(), $names)->validate();
 
+        // Peran: wajib untuk akun baru; kosong pada akun lama = tidak diubah.
+        $roleIds = $roleCol ? $this->resolveRoles($roleValue, $roleCol, $existing === null) : null;
+
         // Aturan bisnis lintas-kolom.
         if ($this->cfg['model'] === \App\Models\JadwalPelajaran::class) {
             $errors = JadwalRules::bentrok($data, $existing?->getKey());
@@ -263,17 +394,73 @@ class ExcelImport
             }
         }
 
-        return DB::transaction(function () use ($existing, $data) {
+        // Mode periksa tidak perlu (dan tidak boleh lambat karena) hashing bcrypt tiap baris.
+        if ($this->dryRun && isset($data['password'])) {
+            $data['password'] = $this->dummyHash ??= Hash::make('periksa-saja');
+        }
+
+        return DB::transaction(function () use ($existing, $data, $roleIds, $roleCol, $fields) {
             if ($existing) {
                 $existing->fill($data)->save();
-
-                return 'updated';
+                $simpan = $existing;
+                $hasil = 'updated';
+            } else {
+                $simpan = $this->cfg['model']::create($data);
+                $hasil = 'created';
             }
 
-            $this->cfg['model']::create($data);
+            if ($roleIds !== null && $roleCol) {
+                $simpan->{$fields[$roleCol['field']]['relation']}()->sync($roleIds);
+            }
 
-            return 'created';
+            return $hasil;
         });
+    }
+
+    /**
+     * Ubah nama peran (dipisah koma/titik koma) menjadi id. Peran terlindungi
+     * (Super Admin/Admin/Kepala Sekolah) ditolak. Mengembalikan null bila sel
+     * kosong pada akun lama (peran dibiarkan).
+     *
+     * @return array<int, int>|null
+     */
+    protected function resolveRoles(mixed $value, array $col, bool $isNew): ?array
+    {
+        $meta = $this->cfg['fields'][$col['field']];
+        $labelCol = (array) $meta['options']['label'];
+
+        $nama = array_values(array_filter(array_map(
+            fn ($n) => preg_replace('/\s+/', ' ', trim($n)),
+            preg_split('/[,;\n]+/', (string) $value) ?: []
+        ), fn ($n) => $n !== ''));
+
+        if (! $nama) {
+            if ($isNew) {
+                throw ValidationException::withMessages([$col['field'] => "{$col['header']} wajib diisi untuk akun baru."]);
+            }
+
+            return null;
+        }
+
+        $terlindungi = array_map('mb_strtolower', $this->cfg['protected_roles'] ?? []);
+        $ids = [];
+
+        foreach ($nama as $n) {
+            if (in_array(mb_strtolower($n), $terlindungi, true)) {
+                throw ValidationException::withMessages([
+                    $col['field'] => "Peran '{$n}' tidak dapat diimpor. Akun Super Admin, Admin, dan Kepala Sekolah dibuat lewat seeder.",
+                ]);
+            }
+
+            $id = $this->lookup(['model' => $meta['options']['model'], 'by' => $labelCol[0]], $n);
+            if ($id === null) {
+                throw ValidationException::withMessages([$col['field'] => "{$col['header']} '{$n}' tidak ditemukan."]);
+            }
+
+            $ids[] = $id;
+        }
+
+        return array_values(array_unique($ids));
     }
 
     // --------------------------------------------------------------- KONVERSI
@@ -420,6 +607,8 @@ class ExcelImport
             'date_format' => ':attribute harus berformat jam JJ:MM (contoh: 07:30).',
             'in' => ':attribute tidak valid.',
             'boolean' => ':attribute harus diisi Ya atau Tidak.',
+            'email' => ':attribute bukan alamat email yang valid.',
+            'alpha_dash' => ':attribute hanya boleh berisi huruf, angka, strip, dan garis bawah.',
             'exists' => ':attribute tidak ditemukan.',
             'after_or_equal' => ':attribute tidak boleh lebih awal dari tanggal awal.',
             'after' => ':attribute harus setelah waktu mulai.',

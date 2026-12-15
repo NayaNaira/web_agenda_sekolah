@@ -2,14 +2,22 @@
 
 use Illuminate\Support\Facades\Route;
 
+use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\ExcelController;
+use App\Http\Controllers\Admin\ImporController;
+use App\Http\Controllers\Admin\LaporanController;
+use App\Http\Controllers\Admin\ResourceController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Guru\GuruPengajarController;
 use App\Http\Controllers\KepalaSekolah\KepalaSekolahController;
 use App\Http\Controllers\PerwakilanKelas\PerwakilanKelasController;
+use App\Support\Panel;
 
 // Halaman Utama
 Route::get('/', function () {
-    return redirect()->route('login');
+    $pengguna = auth()->user();
+
+    return redirect()->route($pengguna ? Panel::home($pengguna) : 'login');
 });
 
 // Autentikasi
@@ -29,6 +37,51 @@ Route::middleware('auth')->group(function () {
 
     Route::post('/logout', [LoginController::class, 'destroy'])
         ->name('logout');
+
+    // Panel Super Admin dan Admin.
+    // Hak ubah data per resource ditentukan di CrudAccess (Admin hanya pada
+    // data master, jadwal, dan ketidakhadiran guru).
+    foreach (['super-admin' => 'Super Admin', 'admin' => 'Admin'] as $prefix => $peran) {
+
+        Route::prefix($prefix)
+            ->name($prefix . '.')
+            ->middleware('role:' . $peran)
+            ->group(function () {
+
+                $resource = ['resource' => implode('|', array_keys(config('crud')))];
+
+                Route::get('/', DashboardController::class)->name('dashboard');
+                Route::get('/impor', ImporController::class)->name('impor');
+                Route::get('/laporan', [LaporanController::class, 'index'])->name('laporan');
+                Route::get('/laporan/unduh', [LaporanController::class, 'unduh'])->name('laporan.unduh');
+
+                Route::controller(ResourceController::class)
+                    ->prefix('{resource}')
+                    ->name('crud.')
+                    ->where($resource)
+                    ->group(function () {
+                        Route::get('/', 'index')->name('index');
+                        Route::get('/create', 'create')->name('create');
+                        Route::post('/', 'store')->name('store');
+                        Route::get('/{id}', 'show')->whereNumber('id')->name('show');
+                        Route::get('/{id}/edit', 'edit')->whereNumber('id')->name('edit');
+                        Route::put('/{id}', 'update')->whereNumber('id')->name('update');
+                        Route::delete('/{id}', 'destroy')->whereNumber('id')->name('destroy');
+                    });
+
+                Route::controller(ExcelController::class)
+                    ->prefix('{resource}')
+                    ->name('crud.')
+                    ->where($resource)
+                    ->group(function () {
+                        Route::get('/export', 'export')->name('export');
+                        Route::get('/template', 'template')->name('template');
+                        Route::get('/import', 'importForm')->name('import');
+                        Route::post('/import/periksa', 'periksa')->name('import.periksa');
+                        Route::post('/import', 'import')->name('import.store');
+                    });
+            });
+    }
 
     // Guru Pengajar
     Route::prefix('guru')

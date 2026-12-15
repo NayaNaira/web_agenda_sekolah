@@ -4,8 +4,12 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\JadwalPelajaran;
+use App\Models\Pengguna;
 use App\Models\Siswa;
 use App\Support\CrudAccess;
+use App\Support\CrudFormatter;
+use App\Support\Panel;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
@@ -36,7 +40,7 @@ class ResourceController extends Controller
         $user = Auth::user();
         abort_unless(CrudAccess::canView($cfg, $user), 403, 'Anda tidak memiliki akses ke data ini.');
 
-        if (! request()->routeIs('admin.crud.index')) {
+        if (! request()->routeIs('*.crud.index', '*.crud.show')) {
             abort_unless(CrudAccess::canWrite($cfg, $user), 403, 'Anda hanya memiliki akses lihat (read-only) untuk data ini.');
         }
 
@@ -68,13 +72,38 @@ class ResourceController extends Controller
             $query->orderBy($col, $dir);
         }
 
+        // Ringkasan jumlah data (aktif/nonaktif) bila resource punya status_aktif.
+        $stat = ['total' => $this->cfg['model']::count()];
+        if (isset($this->cfg['fields']['status_aktif'])) {
+            $stat['aktif'] = $this->cfg['model']::where('status_aktif', true)->count();
+            $stat['nonaktif'] = $stat['total'] - $stat['aktif'];
+        }
+
         return view('admin.crud.index', [
+            'stat' => $stat,
             'resource' => $resource,
             'cfg' => $this->cfg,
             'rows' => $query->paginate(15)->withQueryString(),
             'term' => $term,
             'canWrite' => CrudAccess::canWrite($this->cfg, Auth::user()),
-            'canExport' => (bool) Auth::user()?->isSuperAdmin(),
+            'canImport' => CrudAccess::canImport($this->cfg, Auth::user()),
+            'canExport' => CrudAccess::canExport($this->cfg, Auth::user()),
+        ]);
+    }
+
+    // ---------------------------------------------------------------- DETAIL
+    public function show(string $resource, int $id)
+    {
+        $this->boot($resource);
+        $model = $this->find($id);
+        $model->loadMissing($this->cfg['with'] ?? []);
+
+        return view('admin.crud.show', [
+            'resource' => $this->key,
+            'cfg' => $this->cfg,
+            'model' => $model,
+            'details' => $this->detailRows($model),
+            'canWrite' => CrudAccess::canWrite($this->cfg, Auth::user()),
         ]);
     }
 
@@ -109,7 +138,7 @@ class ResourceController extends Controller
             return $this->queryError($e, 'disimpan');
         }
 
-        return redirect()->route('admin.crud.index', $resource)
+        return redirect(Panel::route('crud.index', $resource))
             ->with('success', $this->cfg['title'] . ' berhasil ditambahkan.');
     }
 
@@ -156,7 +185,7 @@ class ResourceController extends Controller
             Storage::disk('public')->delete($path);
         }
 
-        return redirect()->route('admin.crud.index', $resource)
+        return redirect(Panel::route('crud.index', $resource))
             ->with('success', $this->cfg['title'] . ' berhasil diperbarui.');
     }
 
@@ -191,7 +220,7 @@ class ResourceController extends Controller
             }
         }
 
-        return redirect()->route('admin.crud.index', $resource)
+        return redirect(Panel::route('crud.index', $resource))
             ->with('success', $this->cfg['title'] . ' berhasil dihapus.');
     }
 
@@ -255,6 +284,11 @@ class ResourceController extends Controller
                 $q->whereNotIn($labels[0], $src['restrict_admin']);
             }
 
+            // Opsi yang tidak boleh dipilih lewat form (mis. peran akun seeder).
+            if (! empty($src['exclude'])) {
+                $q->whereNotIn($labels[0], $src['exclude']);
+            }
+
             return $q->orderBy($labels[0])->get()
                 ->mapWithKeys(fn ($m) => [
                     $m->getKey() => collect($labels)->map(fn ($c) => $m->{$c})->implode(' - '),
@@ -301,6 +335,7 @@ class ResourceController extends Controller
             'jadwal_pelajaran' => $this->checkJadwal($validated, $id),
             'penugasan_perwakilan_kelas' => $this->checkPerwakilan($validated),
             'ketidakhadiran_guru' => $this->checkKetidakhadiran($validated),
+            'pengguna' => $this->checkPengguna($validated, $id),
             default => [],
         };
         if ($errors) {
@@ -332,7 +367,20 @@ class ResourceController extends Controller
     protected function syncVirtual(Model $model, array $virtual): void
     {
         foreach ($virtual as $name => $ids) {
-            $model->{$this->cfg['fields'][$name]['relation']}()->sync($ids);
+            $f = $this->cfg['fields'][$name];
+
+            // Relasi yang opsinya dikecualikan dari form (mis. peran Super Admin/Admin/
+            // Kepala Sekolah) tidak boleh terlepas saat akun diubah lewat form.
+            $dipertahankan = [];
+            if (! empty($f['options']['exclude'])) {
+                $kolomLabel = (array) $f['options']['label'];
+                $dipertahankan = $model->{$f['relation']}()->get()
+                    ->filter(fn ($m) => in_array($m->{$kolomLabel[0]}, $f['options']['exclude'], true))
+                    ->pluck($f['relation_key'])
+                    ->all();
+            }
+
+            $model->{$f['relation']}()->sync(array_values(array_unique(array_merge($ids, $dipertahankan))));
         }
     }
 
@@ -375,6 +423,28 @@ class ResourceController extends Controller
         return $cocok ? [] : ['id_siswa' => 'Siswa yang dipilih tidak terdaftar pada kelas tersebut.'];
     }
 
+    /**
+     * Akun harus punya minimal satu peran. Akun sistem (Super Admin/Admin/Kepala Sekolah)
+     * dibuat lewat seeder dan tetap memegang perannya walau form tidak mencentang apa pun.
+     */
+    protected function checkPengguna(array $d, ?int $id): array
+    {
+        // Hanya peran yang boleh dipilih lewat form yang dihitung.
+        $boleh = array_keys($this->options($this->cfg['fields']['peran']));
+        if (array_intersect(array_map('intval', (array) ($d['peran'] ?? [])), $boleh)) {
+            return [];
+        }
+
+        if ($id) {
+            $akun = Pengguna::with('peran')->find($id);
+            if ($akun && $akun->hasRole(...($this->cfg['protected_roles'] ?? []))) {
+                return [];
+            }
+        }
+
+        return ['peran' => 'Pilih minimal satu peran untuk akun ini.'];
+    }
+
     protected function checkKetidakhadiran(array $d): array
     {
         $mulai = $d['waktu_mulai'] ?? null;
@@ -388,6 +458,88 @@ class ResourceController extends Controller
         }
 
         return [];
+    }
+
+    // ---------------------------------------------------------------- DETAIL
+    /** @return array<int, array{label: string, html: string, wide?: bool}> */
+    protected function detailRows(Model $model): array
+    {
+        $rows = [];
+
+        // Resource pemantauan (read-only) tidak punya form: tampilkan kolom daftarnya.
+        if (empty($this->cfg['fields'])) {
+            foreach ($this->cfg['columns'] as $col) {
+                $rows[] = ['label' => $col['label'], 'html' => CrudFormatter::detail($model, $col)];
+            }
+
+            return $rows;
+        }
+
+        foreach ($this->cfg['fields'] as $name => $f) {
+            $type = $f['type'] ?? 'text';
+            if ($type === 'password') {
+                continue; // kata sandi tidak pernah ditampilkan
+            }
+
+            $rows[] = [
+                'label' => $f['label'],
+                'html' => $this->detailValue($model, $name, $f),
+                'wide' => in_array($type, ['textarea', 'checkboxes', 'file'], true),
+            ];
+        }
+
+        return $rows;
+    }
+
+    /** Nilai satu field untuk halaman detail (HTML yang sudah di-escape). */
+    protected function detailValue(Model $model, string $name, array $f): string
+    {
+        $type = $f['type'] ?? 'text';
+        $kosong = '<span class="text-slate-400">—</span>';
+
+        if (! empty($f['virtual'])) {
+            $label = (array) ($f['options']['label'] ?? []);
+            $items = $model->{$f['relation']}
+                ->map(fn ($m) => collect($label)->map(fn ($c) => $m->{$c})->implode(' - '))
+                ->filter()->all();
+
+            return $items ? e(implode(', ', $items)) : $kosong;
+        }
+
+        $v = $model->{$name};
+        if ($v === null || $v === '') {
+            return $kosong;
+        }
+
+        return match ($type) {
+            'checkbox' => $v
+                ? '<span class="badge ok">Aktif</span>'
+                : '<span class="badge off">Nonaktif</span>',
+            'select' => e($this->selectLabel($f, $v)),
+            'date' => e(Carbon::parse($v)->format('d/m/Y')),
+            'time' => e(substr((string) $v, 0, 5)),
+            'textarea' => nl2br(e((string) $v)),
+            'file' => '<a href="' . e(Storage::disk('public')->url($v))
+                . '" target="_blank" class="font-semibold text-[#0066FF] hover:underline">Lihat berkas</a>',
+            default => e((string) $v),
+        };
+    }
+
+    protected function selectLabel(array $f, mixed $value): string
+    {
+        $src = $f['options'] ?? [];
+
+        if (isset($src['model'])) {
+            $m = $src['model']::find($value);
+
+            return $m
+                ? collect((array) $src['label'])->map(fn ($c) => $m->{$c})->implode(' - ')
+                : (string) $value;
+        }
+
+        $opsi = array_is_list($src) ? array_combine($src, $src) : $src;
+
+        return (string) ($opsi[$value] ?? $value);
     }
 
     // ------------------------------------------------------------- LAIN-LAIN

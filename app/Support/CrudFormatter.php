@@ -23,6 +23,17 @@ class CrudFormatter
         };
     }
 
+    /** Nilai lengkap (tidak dipotong) untuk halaman detail; HTML yang sudah di-escape. */
+    public static function detail($row, array $col): string
+    {
+        $v = data_get($row, $col['key']);
+
+        return match ($col['type'] ?? 'text') {
+            'bool', 'list', 'date', 'datetime' => self::cell($row, $col),
+            default => ($v === null || $v === '') ? '—' : nl2br(e((string) $v)),
+        };
+    }
+
     /** Nilai polos (tanpa HTML) untuk ekspor Excel. */
     public static function plain($row, array $col): string|int|float
     {

@@ -85,7 +85,6 @@
                         <option value="Guru Pengajar">Guru Pengajar</option>
                         <option value="Guru Pengganti">Guru Pengganti</option>
                         <option value="Wali Kelas">Wali Kelas</option>
-                        <option value="Guru Piket">Guru Piket</option>
                     </select>
                     <svg class="w-3.5 h-3.5 text-[#0052CC] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                         <polyline points="6 9 12 15 18 9"/>
@@ -134,15 +133,15 @@
                             ['nama' => 'Maya Putri', 'username' => 'maya.sekolah', 'peran' => 'Guru Pengajar', 'status' => 'Aktif'],
                             ['nama' => 'Dedi Kurniawan', 'username' => 'dedi.sekolah', 'peran' => 'Guru Pengganti', 'status' => 'Aktif'],
                             ['nama' => 'Lestari', 'username' => 'lestari.sekolah', 'peran' => 'Wali Kelas', 'status' => 'Aktif'],
-                            ['nama' => 'Agus Hidayat', 'username' => 'agus.sekolah', 'peran' => 'Guru Piket', 'status' => 'Nonaktif'],
+                            ['nama' => 'Agus Hidayat', 'username' => 'agus.sekolah', 'peran' => 'Admin', 'status' => 'Nonaktif'],
                             ['nama' => 'Rina Marlina', 'username' => 'rina.sekolah', 'peran' => 'Guru Pengajar', 'status' => 'Aktif'],
                             ['nama' => 'Hendra Wijaya', 'username' => 'hendra.sekolah', 'peran' => 'Wali Kelas', 'status' => 'Aktif'],
                             ['nama' => 'Novi Anggraini', 'username' => 'novi.sekolah', 'peran' => 'Guru Pengajar', 'status' => 'Aktif'],
-                            ['nama' => 'Bambang Sutrisno', 'username' => 'bambang.sekolah', 'peran' => 'Guru Piket', 'status' => 'Nonaktif'],
+                            ['nama' => 'Bambang Sutrisno', 'username' => 'bambang.sekolah', 'peran' => 'Admin', 'status' => 'Nonaktif'],
                             ['nama' => 'Dewi Sartika', 'username' => 'dewi.sekolah', 'peran' => 'Wali Kelas', 'status' => 'Aktif'],
                             ['nama' => 'Fajar Nugroho', 'username' => 'fajar.sekolah', 'peran' => 'Guru Pengganti', 'status' => 'Aktif'],
                             ['nama' => 'Sri Wahyuni', 'username' => 'sri.sekolah', 'peran' => 'Guru Pengajar', 'status' => 'Aktif'],
-                            ['nama' => 'Yusuf Maulana', 'username' => 'yusuf.sekolah', 'peran' => 'Guru Piket', 'status' => 'Aktif'],
+                            ['nama' => 'Yusuf Maulana', 'username' => 'yusuf.sekolah', 'peran' => 'Admin', 'status' => 'Aktif'],
                         ];
                     @endphp
 
@@ -295,7 +294,6 @@
                                 <option value="Guru Pengajar">Guru Pengajar</option>
                                 <option value="Guru Pengganti">Guru Pengganti</option>
                                 <option value="Wali Kelas">Wali Kelas</option>
-                                <option value="Guru Piket">Guru Piket</option>
                             </select>
                             <svg class="w-3 h-3 text-slate-500 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="currentColor">
                                 <path d="M7 10l5 5 5-5z"/>

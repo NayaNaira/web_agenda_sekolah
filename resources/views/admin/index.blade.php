@@ -345,7 +345,7 @@
                         >
                             <option value="Lestari">Lestari (Guru Bahasa Indonesia)</option>
                             <option value="Dedi Kurniawan">Dedi Kurniawan (Guru Bahasa Indonesia)</option>
-                            <option value="Sri Wahyuni">Sri Wahyuni (Guru Piket / Sosiologi)</option>
+                            <option value="Sri Wahyuni">Sri Wahyuni (Sosiologi)</option>
                             <option value="Nurul Hidayah">Nurul Hidayah (Guru Bahasa Sunda)</option>
                         </select>
                         <svg class="w-3 h-3 text-slate-500 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="currentColor">

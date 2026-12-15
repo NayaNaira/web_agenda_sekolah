@@ -36,6 +36,24 @@ return [
         'title' => 'Pengguna',
         'group' => 'Akun & Akses',
         'model' => Pengguna::class,
+        // Akun pengguna hanya boleh diimpor, tidak diekspor.
+        'no_export' => true,
+        // Akun berperan ini dibuat lewat seeder (database/seeders), bukan lewat
+        // form tambah maupun impor. Peran tersebut juga tidak bisa dipilih di form.
+        'protected_roles' => ['Super Admin', 'Admin', 'Kepala Sekolah'],
+        'import' => [
+            'key' => ['username'],
+            // Tiap akun baru di-hash (bcrypt), jadi jumlah baris dibatasi lebih kecil.
+            'max_rows' => 300,
+            'columns' => [
+                ['header' => 'Nama Lengkap', 'field' => 'nama_lengkap'],
+                ['header' => 'Username', 'field' => 'username', 'hint' => 'Unik. Jika username sudah ada, akun tersebut diperbarui.'],
+                ['header' => 'Email', 'field' => 'email', 'hint' => 'Opsional.'],
+                ['header' => 'Password', 'field' => 'password', 'required' => false, 'hint' => 'Wajib untuk akun baru (minimal 8 karakter). Kosongkan jika tidak ingin mengganti password akun lama.'],
+                ['header' => 'Peran', 'field' => 'peran', 'type' => 'roles', 'required' => true, 'hint' => 'Contoh: Guru Pengajar atau Perwakilan Kelas. Beberapa peran dipisah koma. Peran Super Admin, Admin, dan Kepala Sekolah tidak dapat diimpor (dibuat lewat seeder).'],
+                ['header' => 'Aktif', 'field' => 'status_aktif', 'type' => 'bool', 'hint' => 'Ya atau Tidak.'],
+            ],
+        ],
         'with' => ['peran'],
         'search' => ['nama_lengkap', 'username', 'email'],
         'order' => [['nama_lengkap', 'asc']],
@@ -58,8 +76,8 @@ return [
                 'label' => 'Peran', 'type' => 'checkboxes', 'virtual' => true,
                 'relation' => 'peran', 'relation_key' => 'id_peran',
                 'rules' => 'nullable|array', 'item_rules' => 'integer|exists:peran,id_peran',
-                'options' => ['model' => Peran::class, 'label' => 'nama_peran', 'restrict_admin' => ['Super Admin']],
-                'hint' => 'Admin tidak dapat memberikan peran Super Admin.',
+                'options' => ['model' => Peran::class, 'label' => 'nama_peran', 'exclude' => ['Super Admin', 'Admin', 'Kepala Sekolah']],
+                'hint' => 'Akun Super Admin, Admin, dan Kepala Sekolah dibuat lewat seeder, tidak dapat ditambahkan di sini.',
             ],
             'status_aktif' => ['label' => 'Akun aktif', 'type' => 'checkbox', 'rules' => 'boolean', 'default' => true],
         ],
@@ -68,6 +86,8 @@ return [
     // ----------------------------------------------------------- DATA MASTER
     'guru' => [
         'title' => 'Guru',
+        'admin_access' => true,
+        'admin_write' => true,
         'group' => 'Data Master',
         'model' => Guru::class,
         'import' => [
@@ -196,6 +216,8 @@ return [
 
     'kelas' => [
         'title' => 'Kelas',
+        'admin_access' => true,
+        'admin_write' => true,
         'group' => 'Data Master',
         'model' => Kelas::class,
         'import' => [
@@ -225,6 +247,8 @@ return [
 
     'siswa' => [
         'title' => 'Siswa',
+        'admin_access' => true,
+        'admin_write' => true,
         'group' => 'Data Master',
         'model' => Siswa::class,
         'import' => [
@@ -280,6 +304,8 @@ return [
 
     'mata_pelajaran' => [
         'title' => 'Mata Pelajaran',
+        'admin_access' => true,
+        'admin_write' => true,
         'group' => 'Data Master',
         'model' => MataPelajaran::class,
         'import' => [
@@ -311,6 +337,7 @@ return [
     // ---------------------------------------------------------------- JADWAL
     'jadwal_pelajaran' => [
         'title' => 'Jadwal Pelajaran',
+        'admin_write' => true,
         'admin_access' => true,
         'group' => 'Jadwal & Kehadiran Guru',
         'model' => JadwalPelajaran::class,
@@ -362,6 +389,7 @@ return [
 
     'ketidakhadiran_guru' => [
         'title' => 'Ketidakhadiran Guru',
+        'admin_write' => true,
         'admin_access' => true,
         'group' => 'Jadwal & Kehadiran Guru',
         'model' => KetidakhadiranGuru::class,
@@ -389,7 +417,7 @@ return [
     ],
 
     // ------------------------------------------- PEMANTAUAN (READ-ONLY)
-    // Data diisi oleh Guru Pengajar / Guru Piket, bukan lewat panel ini.
+    // Data diisi oleh Guru Pengajar, bukan lewat panel ini.
     'agenda' => [
         'title' => 'Agenda Mengajar',
         'group' => 'Pemantauan',
