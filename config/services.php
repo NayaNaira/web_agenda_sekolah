@@ -14,6 +14,14 @@ return [
     |
     */
 
+    // Login dengan akun Google (opsional). Isi GOOGLE_CLIENT_ID dan GOOGLE_CLIENT_SECRET di .env;
+    // daftarkan redirect URI: {APP_URL}/auth/google/callback
+    'google' => [
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+        'redirect' => env('GOOGLE_REDIRECT_URI'),
+    ],
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],

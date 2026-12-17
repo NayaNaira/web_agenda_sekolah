@@ -133,15 +133,16 @@
 
         {{-- Footer Sidebar --}}
         <div class="p-4 space-y-3">
-            <div class="bg-[#F4F7FB] rounded-2xl p-3.5 flex items-center gap-3">
-                <div class="w-7 h-7 rounded-full border-2 border-[#0066FF] text-[#0066FF] flex items-center justify-center shrink-0 text-xs font-extrabold">?</div>
-                <div>
-                    <p class="text-xs font-bold text-slate-800">Butuh bantuan?</p>
-                    <p class="text-[11px] text-slate-400">
-                        {{ $peranPanel === 'Super Admin' ? 'Hubungi pengembang sistem' : 'Hubungi Super Admin' }}
-                    </p>
+            {{-- Super Admin tidak perlu kotak bantuan. --}}
+            @if ($peranPanel !== 'Super Admin')
+                <div class="bg-[#F4F7FB] rounded-2xl p-3.5 flex items-center gap-3">
+                    <div class="w-7 h-7 rounded-full border-2 border-[#0066FF] text-[#0066FF] flex items-center justify-center shrink-0 text-xs font-extrabold">?</div>
+                    <div>
+                        <p class="text-xs font-bold text-slate-800">Butuh bantuan?</p>
+                        <p class="text-[11px] text-slate-400">Hubungi Super Admin</p>
+                    </div>
                 </div>
-            </div>
+            @endif
 
             <form action="{{ route('logout') }}" method="POST">
                 @csrf
@@ -196,7 +197,7 @@
 
                 <div class="flex items-center gap-3 pl-2 sm:pl-5 sm:border-l border-slate-200/70" title="{{ $pengguna->nama_lengkap }}">
                     <div class="hidden sm:block">
-                        <p class="text-xs font-bold text-slate-900">Akun sekolah</p>
+                        <p class="text-xs font-bold text-slate-900">{{ \Illuminate\Support\Str::limit($pengguna->nama_lengkap, 24) }}</p>
                         <p class="text-[11px] text-slate-400">Profil &amp; keamanan</p>
                     </div>
                     <svg class="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">

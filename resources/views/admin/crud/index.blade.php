@@ -126,7 +126,7 @@
                             @endforeach
                             <td class="py-4 px-4">
                                 <div class="flex items-center justify-center gap-3 text-slate-900">
-                                    <a href="{{ Panel::route('crud.show', [$resource, $row->getKey()]) }}" title="Lihat detail" aria-label="Lihat detail" class="hover:text-[#0066FF] transition">
+                                    <a href="{{ Panel::route('crud.show', [$resource, $row->getKey()]) }}" data-detail title="Lihat detail" aria-label="Lihat detail" class="hover:text-[#0066FF] transition">
                                         <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                                     </a>
                                     @if ($canWrite)
@@ -190,6 +190,12 @@
             }
             document.addEventListener('keydown', function (e) { if (e.key === 'Escape') tutupModalHapus(); });
         </script>
+    @endif
+
+    {{-- ==================== POP-UP DETAIL & EKSPOR ==================== --}}
+    @include('admin.crud.partials.modal-detail')
+    @if ($canExport)
+        @include('admin.crud.partials.modal-ekspor')
     @endif
 
     {{-- ==================== POP-UP IMPOR ==================== --}}

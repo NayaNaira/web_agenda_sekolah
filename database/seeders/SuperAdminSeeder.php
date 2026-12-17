@@ -11,10 +11,12 @@ class SuperAdminSeeder extends Seeder
     public function run(): void
     {
         $user = Pengguna::firstOrCreate(
-            ['username' => 'superadmin'],
+            // Login memakai email. Isi SEED_SUPERADMIN_EMAIL di .env dengan email asli:
+            // kode OTP lupa password dikirim ke email Super Admin.
+            ['email' => env('SEED_SUPERADMIN_EMAIL', 'superadmin@sekolah.local')],
             [
                 'nama_lengkap' => 'Super Admin',
-                'password' => 'GantiPasswordIni123!', // di-hash otomatis oleh cast 'hashed'
+                'password' => 'test1234', // di-hash otomatis oleh cast 'hashed'
                 'status_aktif' => true,
             ]
         );

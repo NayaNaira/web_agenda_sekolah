@@ -24,9 +24,15 @@ class LoginController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $credentials = $request->validate([
-            'username' => ['required', 'string'],
+            'email' => ['required', 'email'],
             'password' => ['required', 'string'],
+        ], [
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'password.required' => 'Password wajib diisi.',
         ]);
+
+        $credentials['email'] = mb_strtolower(trim($credentials['email']));
 
         // Hanya akun aktif yang dapat login.
         $attempt = array_merge($credentials, [
@@ -36,9 +42,9 @@ class LoginController extends Controller
         if (!Auth::attempt($attempt, $request->boolean('remember'))) {
             return back()
                 ->withErrors([
-                    'username' => 'Username atau password salah, atau akun tidak aktif.',
+                    'email' => 'Email atau password salah, atau akun tidak aktif.',
                 ])
-                ->onlyInput('username');
+                ->onlyInput('email');
         }
 
         // Regenerasi session setelah login berhasil.

@@ -7,7 +7,9 @@ use App\Http\Controllers\Admin\ExcelController;
 use App\Http\Controllers\Admin\ImporController;
 use App\Http\Controllers\Admin\LaporanController;
 use App\Http\Controllers\Admin\ResourceController;
+use App\Http\Controllers\Auth\GoogleLoginController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\LupaPasswordController;
 use App\Http\Controllers\Guru\GuruPengajarController;
 use App\Http\Controllers\KepalaSekolah\KepalaSekolahController;
 use App\Http\Controllers\PerwakilanKelas\PerwakilanKelasController;
@@ -29,6 +31,20 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [LoginController::class, 'store'])
         ->middleware('throttle:10,1')
         ->name('login.store');
+
+    // Lupa password: kode OTP dikirim ke email Super Admin.
+    Route::get('/lupa-password', [LupaPasswordController::class, 'request'])->name('password.request');
+    Route::post('/lupa-password', [LupaPasswordController::class, 'kirim'])
+        ->middleware('throttle:5,1')->name('password.email');
+    Route::get('/lupa-password/otp', [LupaPasswordController::class, 'formOtp'])->name('password.otp');
+    Route::post('/lupa-password/otp', [LupaPasswordController::class, 'periksaOtp'])
+        ->middleware('throttle:10,1')->name('password.otp.verify');
+    Route::get('/lupa-password/baru', [LupaPasswordController::class, 'formReset'])->name('password.reset');
+    Route::post('/lupa-password/baru', [LupaPasswordController::class, 'perbarui'])->name('password.update');
+
+    // Masuk dengan Google (aktif bila GOOGLE_CLIENT_ID diisi).
+    Route::get('/auth/google', [GoogleLoginController::class, 'redirect'])->name('auth.google');
+    Route::get('/auth/google/callback', [GoogleLoginController::class, 'callback'])->name('auth.google.callback');
 
 });
 

@@ -1,3 +1,4 @@
+
 {
     "$schema": "https://getcomposer.org/schema.json",
     "name": "laravel/laravel",
@@ -7,10 +8,10 @@
     "license": "MIT",
     "require": {
         "php": "^8.3",
-        "dompdf/dompdf": "^3.1",
         "laravel/framework": "^13.0",
         "laravel/sanctum": "^4.5",
         "laravel/tinker": "^3.0",
+        "dompdf/dompdf": "^3.1",
         "phpoffice/phpspreadsheet": "^5.12"
     },
     "require-dev": {

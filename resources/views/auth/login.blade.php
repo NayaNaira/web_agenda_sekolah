@@ -95,25 +95,33 @@
                     Masuk untuk mengelola data akademik, agenda pembelajaran, dan presensi sekolah dalam satu tempat.
                 </p>
 
+                @if (session('status'))
+                    <div class="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-700">{{ session('status') }}</div>
+                @endif
+                @if ($errors->has('google'))
+                    <div class="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-700">{{ $errors->first('google') }}</div>
+                @endif
+
                 <form method="POST" action="{{ route('login.store') }}" class="space-y-4 sm:space-y-5">
                     @csrf
 
-                    {{-- Input Username --}}
+                    {{-- Input Email --}}
                     <div>
-                        <label for="username" class="block text-xs font-semibold text-slate-700 mb-1.5 sm:mb-2">
-                            Username
+                        <label for="email" class="block text-xs font-semibold text-slate-700 mb-1.5 sm:mb-2">
+                            Email
                         </label>
                         <input
-                            id="username"
-                            name="username"
-                            type="text"
-                            value="{{ old('username') }}"
-                            placeholder="Masukkan username Anda"
+                            id="email"
+                            name="email"
+                            type="email"
+                            value="{{ old('email') }}"
+                            placeholder="nama@email.com"
+                            autocomplete="email"
                             required
                             autofocus
-                            class="w-full px-4 py-3 sm:py-3.5 rounded-xl border @error('username') border-red-400 focus:border-red-500 focus:ring-red-500/15 @else border-slate-200 focus:border-[#0047AB] focus:ring-[#0047AB]/15 @enderror bg-white text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-3 transition"
+                            class="w-full px-4 py-3 sm:py-3.5 rounded-xl border @error('email') border-red-400 focus:border-red-500 focus:ring-red-500/15 @else border-slate-200 focus:border-[#0047AB] focus:ring-[#0047AB]/15 @enderror bg-white text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-3 transition"
                         >
-                        @error('username')
+                        @error('email')
                             <p class="mt-1.5 text-xs font-medium text-red-600">{{ $message }}</p>
                         @enderror
                     </div>
@@ -170,15 +178,9 @@
                             <span class="text-xs text-slate-600">Ingat saya</span>
                         </label>
 
-                        @if (Route::has('password.request'))
-                            <a href="{{ route('password.request') }}" class="text-xs font-semibold text-[#0047AB] hover:text-blue-800 hover:underline">
-                                Lupa password?
-                            </a>
-                        @else
-                            <a href="#" class="text-xs font-semibold text-[#0047AB] hover:text-blue-800 hover:underline">
-                                Lupa password?
-                            </a>
-                        @endif
+                        <a href="{{ route('password.request') }}" class="text-xs font-semibold text-[#0047AB] hover:text-blue-800 hover:underline">
+                            Lupa password?
+                        </a>
                     </div>
 
                     {{-- Tombol Submit --}}
@@ -194,12 +196,26 @@
                     </button>
                 </form>
 
+                @if (config('services.google.client_id'))
+                    <div class="flex items-center gap-3 my-5 text-[11px] text-slate-400">
+                        <span class="flex-1 h-px bg-slate-200"></span>atau<span class="flex-1 h-px bg-slate-200"></span>
+                    </div>
+                    <a href="{{ route('auth.google') }}"
+                       class="w-full inline-flex items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 py-3 text-sm font-semibold text-slate-700 transition">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.5 12.2c0-.8-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 0 1-2.2 3.3v2.7h3.5c2.1-1.9 3.3-4.7 3.3-8z"/><path fill="#34A853" d="M12 23c3 0 5.4-1 7.2-2.7l-3.5-2.7c-1 .7-2.2 1-3.7 1-2.8 0-5.2-1.9-6-4.5H2.4v2.8A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M6 14.1a6.6 6.6 0 0 1 0-4.2V7.1H2.4a11 11 0 0 0 0 9.8z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3 .6 4.2 1.6l3.1-3.1A11 11 0 0 0 2.4 7.1L6 9.9c.8-2.6 3.2-4.5 6-4.5z"/></svg>
+                        Masuk dengan Google
+                    </a>
+                @endif
+
                 {{-- Bantuan Admin --}}
                 <p class="text-center text-xs text-slate-400 mt-6">
                     Kesulitan masuk?
-                    <a href="#" class="text-slate-600 font-medium hover:text-[#0047AB] transition">
-                        Hubungi admin sekolah
-                    </a>
+                    @if (config('sekolah.kontak_admin_wa'))
+                        <a href="https://wa.me/{{ config('sekolah.kontak_admin_wa') }}" target="_blank" rel="noopener"
+                           class="text-slate-600 font-medium hover:text-[#0047AB] transition">Hubungi admin sekolah</a>
+                    @else
+                        <span class="text-slate-600 font-medium">Hubungi admin sekolah</span>
+                    @endif
                 </p>
             </div>
 

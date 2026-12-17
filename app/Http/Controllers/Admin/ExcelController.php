@@ -83,7 +83,7 @@ class ExcelController extends Controller
         abort_unless(in_array($format, self::FORMATS, true), 404);
 
         if ($format === 'pdf' && ! class_exists(Dompdf::class)) {
-            return back()->with('error', 'Ekspor PDF belum bisa dipakai karena pustaka Dompdf belum terpasang. '
+            return $this->tolak($request, 'Ekspor PDF belum bisa dipakai karena pustaka Dompdf belum terpasang. '
                 . 'Jalankan "composer require dompdf/dompdf" di folder proyek, lalu coba lagi.');
         }
 
@@ -95,7 +95,7 @@ class ExcelController extends Controller
         if ($rows->count() > $max) {
             $saran = $format === 'pdf' ? ' atau gunakan Ekspor Excel/CSV' : '';
 
-            return back()->with('error', 'Data terlalu banyak untuk satu berkas ' . strtoupper($format)
+            return $this->tolak($request, 'Data terlalu banyak untuk satu berkas ' . strtoupper($format)
                 . ' (maksimal ' . number_format($max, 0, ',', '.') . ' baris). Persempit dengan kolom pencarian' . $saran . '.');
         }
 
@@ -122,13 +122,19 @@ class ExcelController extends Controller
             report($e);
             $this->catat('Ekspor', $cfg['title'], $filename, 0, 'Gagal', 'Berkas gagal dibuat.', $format);
 
-            return back()->with('error', 'Berkas ' . strtoupper($format) . ' gagal dibuat. Silakan coba lagi.');
+            return $this->tolak($request, 'Berkas ' . strtoupper($format) . ' gagal dibuat. Silakan coba lagi.');
         }
 
         $this->catat('Ekspor', $cfg['title'], $filename, $rows->count(), 'Berhasil', $ket, $format);
         $this->bersihkanBuffer();
 
         return $response;
+    }
+
+    /** Penolakan ekspor: JSON untuk pop-up (fetch), redirect berpesan untuk akses langsung. */
+    protected function tolak(Request $request, string $pesan)
+    {
+        return $request->expectsJson() ? $this->galat($pesan) : back()->with('error', $pesan);
     }
 
     protected function xlsxResponse(string $title, array $headers, array $lines, string $filename)

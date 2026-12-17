@@ -14,6 +14,7 @@ class Siswa extends Model
         'id_pengguna',
         'id_kelas',
         'nis',
+        'nisn',
         'nama_siswa',
         'status_aktif',
     ];

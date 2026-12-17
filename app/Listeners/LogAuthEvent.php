@@ -21,7 +21,7 @@ class LogAuthEvent
 
         LoginLog::create([
             'id_pengguna' => $event->user?->getAuthIdentifier(),
-            'username'    => $event->user->username ?? ($event->credentials['username'] ?? null),
+            'email'       => $event->user->email ?? ($event->credentials['email'] ?? null),
             'event'       => match (true) {
                 $event instanceof Login  => 'login',
                 $event instanceof Failed => 'failed',

@@ -14,21 +14,21 @@ class AuthApiController extends Controller
     public function login(Request $request): JsonResponse
     {
         $cred = $request->validate([
-            'username' => ['required', 'string'],
+            'email' => ['required', 'email'],
             'password' => ['required', 'string'],
         ]);
 
-        $user = Pengguna::where('username', $cred['username'])->first();
+        $user = Pengguna::where('email', mb_strtolower(trim($cred['email'])))->first();
 
         if (! $user || ! $user->status_aktif || ! Hash::check($cred['password'], $user->password)) {
-            $this->catat(null, $cred['username'], 'failed', $request);
+            $this->catat(null, $cred['email'], 'failed', $request);
 
             return response()->json([
-                'message' => 'Username atau password salah, atau akun tidak aktif.',
+                'message' => 'Email atau password salah, atau akun tidak aktif.',
             ], 401);
         }
 
-        $this->catat($user, $user->username, 'login', $request);
+        $this->catat($user, $user->email, 'login', $request);
 
         return response()->json([
             'token' => $user->createToken('api-token')->plainTextToken,
@@ -40,18 +40,18 @@ class AuthApiController extends Controller
     {
         $user = $request->user();
 
-        $this->catat($user, $user->username, 'logout', $request);
+        $this->catat($user, $user->email, 'logout', $request);
 
         $user->currentAccessToken()->delete();
 
         return response()->json(['message' => 'Logout berhasil']);
     }
 
-    private function catat(?Pengguna $user, ?string $username, string $event, Request $request): void
+    private function catat(?Pengguna $user, ?string $email, string $event, Request $request): void
     {
         LoginLog::create([
             'id_pengguna' => $user?->id_pengguna,
-            'username'    => $username,
+            'email'       => $email,
             'event'       => $event,
             'guard'       => 'sanctum',
             'ip_address'  => $request->ip(),

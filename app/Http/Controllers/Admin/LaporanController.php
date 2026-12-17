@@ -96,8 +96,8 @@ class LaporanController extends Controller
         ]);
         $q = $v->fails() ? [] : $v->validated();
 
-        $dari = Carbon::parse($q['dari'] ?: now()->startOfMonth())->startOfDay();
-        $sampai = Carbon::parse($q['sampai'] ?: today())->startOfDay();
+        $dari = Carbon::parse(($q['dari'] ?? null) ?: now()->startOfMonth())->startOfDay();
+        $sampai = Carbon::parse(($q['sampai'] ?? null) ?: today())->startOfDay();
         if ($sampai->lt($dari)) {
             [$dari, $sampai] = [$sampai, $dari];
         }

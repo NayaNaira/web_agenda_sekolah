@@ -98,13 +98,35 @@ class ResourceController extends Controller
         $model = $this->find($id);
         $model->loadMissing($this->cfg['with'] ?? []);
 
+        $details = $this->detailRows($model);
+        $canWrite = CrudAccess::canWrite($this->cfg, Auth::user());
+        // Tombol "Ubah data" hanya untuk data yang punya form ubah; riwayat/pemantauan (read-only, tanpa field) tidak.
+        $bisaUbah = $canWrite && ! ($this->cfg['readonly'] ?? false) && ! empty($this->cfg['fields']);
+
+        // Pop-up detail memuat data ini lewat fetch.
+        if (request()->expectsJson()) {
+            return response()->json([
+                'judul' => 'Detail ' . $this->labelObjek(),
+                'subjudul' => 'Informasi lengkap data ' . \Illuminate\Support\Str::lower($this->cfg['title']) . '.',
+                'rows' => $details,
+                'ubah' => $bisaUbah ? \App\Support\Panel::route('crud.edit', [$this->key, $model->getKey()]) : null,
+            ]);
+        }
+
         return view('admin.crud.show', [
             'resource' => $this->key,
             'cfg' => $this->cfg,
             'model' => $model,
-            'details' => $this->detailRows($model),
-            'canWrite' => CrudAccess::canWrite($this->cfg, Auth::user()),
+            'details' => $details,
+            'canWrite' => $bisaUbah,
         ]);
+    }
+
+    /** Sebutan singkat objek untuk judul: "akun", "mapel", "jadwal", atau nama resource. */
+    protected function labelObjek(): string
+    {
+        return ['pengguna' => 'akun', 'mata_pelajaran' => 'mapel', 'jadwal_pelajaran' => 'jadwal'][$this->key]
+            ?? \Illuminate\Support\Str::lower($this->cfg['title']);
     }
 
     // ---------------------------------------------------------------- CREATE

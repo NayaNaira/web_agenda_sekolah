@@ -1,17 +1,11 @@
 {{-- Tombol aksi di header daftar data: Ekspor, Import, Tambah. Variabel dari view induk. --}}
 @if ($canExport)
-    <details class="relative" id="menuEkspor">
-        <summary class="{{ $tombolMuda }} list-none [&::-webkit-details-marker]:hidden">
-            <span>Ekspor</span>
-            <svg class="w-3 h-3" viewBox="0 0 24 24" fill="currentColor"><path d="M7 10l5 5 5-5z"/></svg>
-        </summary>
-        <div class="absolute right-0 top-[calc(100%+6px)] z-20 min-w-40 overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-lg">
-            @foreach (['xlsx' => 'Excel (.xlsx)', 'csv' => 'CSV (.csv)', 'pdf' => 'PDF (.pdf)'] as $fmt => $label)
-                <a href="{{ \App\Support\Panel::route('crud.export', array_filter(['resource' => $resource, 'q' => $term, 'format' => $fmt === 'xlsx' ? null : $fmt])) }}"
-                   class="block px-4 py-2.5 text-xs font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900">{{ $label }}</a>
-            @endforeach
-        </div>
-    </details>
+    {{-- Membuka pop-up ekspor (admin.crud.partials.modal-ekspor). --}}
+    <button type="button" data-ekspor
+            data-judul="{{ $cfg['title'] }}"
+            data-url="{{ \App\Support\Panel::route('crud.export', $resource) }}"
+            data-q="{{ $term }}"
+            class="{{ $tombolMuda }} cursor-pointer">Ekspor</button>
 @endif
 
 @if ($canImport)

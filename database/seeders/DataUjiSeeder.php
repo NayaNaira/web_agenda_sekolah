@@ -30,8 +30,8 @@ class DataUjiSeeder extends Seeder
             */
 
             $akunGuru = Pengguna::where(
-                'username',
-                'guru.uji'
+                'email',
+                'guru.uji@sekolah.local'
             )->firstOrFail();
 
             $idRoleGuru = DB::table('peran')
@@ -56,11 +56,10 @@ class DataUjiSeeder extends Seeder
             */
 
             $akunWakil = Pengguna::firstOrCreate(
-                ['username' => 'perwakilan.uji'],
+                ['email' => 'perwakilan.uji@sekolah.local'],
                 [
                     'nama_lengkap' => 'Perwakilan Uji',
-                    'email' => null,
-                    'password' => 'WakilUji#2026',
+                    'password' => 'test1234',
                     'status_aktif' => true,
                 ]
             );

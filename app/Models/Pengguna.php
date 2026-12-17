@@ -16,7 +16,7 @@ class Pengguna extends Authenticatable
 
     protected $fillable = [
         'nama_lengkap',
-        'username',
+        'nip',
         'email',
         'password',
         'status_aktif',
@@ -49,6 +49,12 @@ class Pengguna extends Authenticatable
             ->pluck('nama_peran')
             ->intersect($names)
             ->isNotEmpty();
+    }
+
+    /** Email selalu disimpan huruf kecil agar login tidak peka huruf besar/kecil. */
+    public function setEmailAttribute(?string $value): void
+    {
+        $this->attributes['email'] = $value === null ? null : mb_strtolower(trim($value));
     }
 
     public function isSuperAdmin(): bool

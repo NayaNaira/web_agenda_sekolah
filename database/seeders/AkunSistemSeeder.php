@@ -15,7 +15,8 @@ use Illuminate\Database\Seeder;
  * tidak diubah, hanya perannya dipastikan terpasang.
  *
  * Jalankan:  php artisan db:seed --class=AkunSistemSeeder
- * Ganti username/password di bawah sebelum dipakai di server sungguhan.
+ * Login memakai email. Atur SEED_ADMIN_EMAIL / SEED_KEPSEK_EMAIL di .env. Password bawaan: test1234;
+ * ganti sebelum dipakai di server sungguhan.
  */
 class AkunSistemSeeder extends Seeder
 {
@@ -23,12 +24,12 @@ class AkunSistemSeeder extends Seeder
     {
         $akun = [
             [
-                'username' => 'admin',
+                'email' => env('SEED_ADMIN_EMAIL', 'admin@sekolah.local'),
                 'nama_lengkap' => 'Admin Sekolah',
                 'peran' => 'Admin',
             ],
             [
-                'username' => 'kepala.sekolah',
+                'email' => env('SEED_KEPSEK_EMAIL', 'kepsek@sekolah.local'),
                 'nama_lengkap' => 'Kepala Sekolah',
                 'peran' => 'Kepala Sekolah',
             ],
@@ -38,16 +39,16 @@ class AkunSistemSeeder extends Seeder
             $idPeran = Peran::where('nama_peran', $a['peran'])->value('id_peran');
 
             if (! $idPeran) {
-                $this->command?->warn("Peran '{$a['peran']}' tidak ditemukan; akun {$a['username']} dilewati.");
+                $this->command?->warn("Peran '{$a['peran']}' tidak ditemukan; akun {$a['email']} dilewati.");
 
                 continue;
             }
 
             $user = Pengguna::firstOrCreate(
-                ['username' => $a['username']],
+                ['email' => $a['email']],
                 [
                     'nama_lengkap' => $a['nama_lengkap'],
-                    'password' => 'GantiPasswordIni123!', // di-hash otomatis oleh cast 'hashed'
+                    'password' => 'test1234', // di-hash otomatis oleh cast 'hashed'
                     'status_aktif' => true,
                 ]
             );
