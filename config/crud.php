@@ -426,6 +426,7 @@ return [
     'agenda' => [
         'title' => 'Agenda Mengajar',
         'group' => 'Pemantauan',
+        'readonly' => false,
         'admin_access' => true,
         'model' => Agenda::class,
         'import' => [
