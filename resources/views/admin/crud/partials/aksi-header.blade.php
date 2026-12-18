@@ -21,5 +21,6 @@
 @endif
 
 @if ($canWrite)
-    <a class="{{ $tombolBiru }}" href="{{ \App\Support\Panel::route('crud.create', $resource) }}">+ Tambah {{ $labelTambah }}</a>
+    <a class="{{ $tombolBiru }}" href="{{ \App\Support\Panel::route('crud.create', $resource) }}"
+       @if ($cfg['form_popup'] ?? true) data-form-popup @endif>+ Tambah {{ $labelTambah }}</a>
 @endif

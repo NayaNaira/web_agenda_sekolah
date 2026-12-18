@@ -277,6 +277,7 @@ class ExcelImport
         $fields = $this->cfg['fields'];
 
         $data = [];
+        $virtual = []; // kolom bantu yang tidak disimpan (mis. Kode Kelas untuk mencari jadwal)
         $names = [];
         $roleCol = null;
         $roleValue = null;
@@ -297,6 +298,11 @@ class ExcelImport
             $field = $col['field'];
             $val = $this->convert($raw[$idx] ?? null, $col);
 
+            if (! empty($col['virtual'])) {
+                $virtual[$field] = $val;
+                continue;
+            }
+
             if (isset($col['lookup']) && $val !== null) {
                 $id = $this->lookup($col['lookup'], $val);
                 if ($id === null) {
@@ -309,6 +315,12 @@ class ExcelImport
 
             $data[$field] = $val;
             $names[$field] = $col['header'];
+        }
+
+        // Resource tertentu menurunkan kolom kuncinya dari kolom bantu (agenda: id_jadwal).
+        if (! empty($import['resolver'])) {
+            $data = $import['resolver']::resolve($data, $virtual);
+            $names['id_jadwal'] = 'Jadwal';
         }
 
         // Data lama yang cocok dengan kunci (mis. NIP) akan diperbarui.
@@ -355,6 +367,21 @@ class ExcelImport
             }
         }
 
+        // Kolom non-bool yang dikosongkan dan punya nilai bawaan: pakai bawaan saat baru, biarkan saat ubah.
+        foreach ($import['columns'] as $col) {
+            $f = $col['field'];
+            if (! empty($col['virtual']) || in_array($col['type'] ?? 'text', ['bool', 'roles'], true)) {
+                continue;
+            }
+            if (array_key_exists($f, $data) && $data[$f] === null && isset($fields[$f]['default'])) {
+                if ($existing) {
+                    unset($data[$f]);
+                } else {
+                    $data[$f] = $fields[$f]['default'];
+                }
+            }
+        }
+
         // Kolom wajib saat membuat data baru (mis. password): data lama boleh dikosongkan.
         foreach ($import['columns'] as $col) {
             $f = $col['field'];
@@ -387,6 +414,13 @@ class ExcelImport
         $roleIds = $roleCol ? $this->resolveRoles($roleValue, $roleCol, $existing === null) : null;
 
         // Aturan bisnis lintas-kolom.
+        if ($this->cfg['model'] === \App\Models\Agenda::class) {
+            $errors = AgendaRules::periksa($data, $existing?->getKey());
+            if ($errors) {
+                throw ValidationException::withMessages($errors);
+            }
+        }
+
         if ($this->cfg['model'] === \App\Models\JadwalPelajaran::class) {
             $errors = JadwalRules::bentrok($data, $existing?->getKey());
             if ($errors) {
@@ -612,6 +646,7 @@ class ExcelImport
             'exists' => ':attribute tidak ditemukan.',
             'after_or_equal' => ':attribute tidak boleh lebih awal dari tanggal awal.',
             'after' => ':attribute harus setelah waktu mulai.',
+            'before_or_equal' => ':attribute tidak boleh tanggal yang belum terjadi.',
             'gte' => ':attribute tidak boleh lebih kecil dari kolom awalnya.',
         ];
     }

@@ -87,6 +87,7 @@
 
                 if (d.ubah) {
                     $('detailUbah').href = d.ubah;
+                    $('detailUbah').toggleAttribute('data-form-popup', !!d.popup);
                     $('detailUbah').classList.replace('hidden', 'inline-flex');
                     $('detailTutup').style.gridColumn = 'span 1';
                 }
@@ -106,6 +107,8 @@
             e.preventDefault();
             buka(a.getAttribute('href'));
         });
+        // Ubah lewat pop-up: tutup pop-up detail, pop-up form dibuka oleh modal-form.
+        $('detailUbah').addEventListener('click', () => { if ($('detailUbah').hasAttribute('data-form-popup')) tutup(); });
         modal.addEventListener('click', (e) => { if (e.target === modal) tutup(); });
         modal.querySelectorAll('[data-detail-tutup]').forEach((el) => el.addEventListener('click', tutup));
         document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modal.classList.contains('hidden')) tutup(); });

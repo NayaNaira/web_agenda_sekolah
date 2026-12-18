@@ -6,12 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Models\JadwalPelajaran;
 use App\Models\Pengguna;
 use App\Models\Siswa;
+use App\Support\AgendaRules;
 use App\Support\CrudAccess;
 use App\Support\CrudFormatter;
 use App\Support\Panel;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -110,6 +112,7 @@ class ResourceController extends Controller
                 'subjudul' => 'Informasi lengkap data ' . \Illuminate\Support\Str::lower($this->cfg['title']) . '.',
                 'rows' => $details,
                 'ubah' => $bisaUbah ? \App\Support\Panel::route('crud.edit', [$this->key, $model->getKey()]) : null,
+                'popup' => (bool) ($this->cfg['form_popup'] ?? true),
             ]);
         }
 
@@ -137,7 +140,7 @@ class ResourceController extends Controller
         return $this->formView(new ($this->cfg['model'])());
     }
 
-    public function store(Request $request, string $resource): RedirectResponse
+    public function store(Request $request, string $resource): RedirectResponse|JsonResponse
     {
         $this->boot($resource);
 
@@ -160,8 +163,7 @@ class ResourceController extends Controller
             return $this->queryError($e, 'disimpan');
         }
 
-        return redirect(Panel::route('crud.index', $resource))
-            ->with('success', $this->cfg['title'] . ' berhasil ditambahkan.');
+        return $this->selesai($resource, $this->cfg['title'] . ' berhasil ditambahkan.');
     }
 
     // ---------------------------------------------------------------- UPDATE
@@ -173,7 +175,7 @@ class ResourceController extends Controller
         return $this->formView($model);
     }
 
-    public function update(Request $request, string $resource, int $id): RedirectResponse
+    public function update(Request $request, string $resource, int $id): RedirectResponse|JsonResponse
     {
         $this->boot($resource);
         $model = $this->find($id);
@@ -207,8 +209,7 @@ class ResourceController extends Controller
             Storage::disk('public')->delete($path);
         }
 
-        return redirect(Panel::route('crud.index', $resource))
-            ->with('success', $this->cfg['title'] . ' berhasil diperbarui.');
+        return $this->selesai($resource, $this->cfg['title'] . ' berhasil diperbarui.');
     }
 
     // ---------------------------------------------------------------- DELETE
@@ -261,7 +262,7 @@ class ResourceController extends Controller
         return $model;
     }
 
-    protected function formView(Model $model)
+    protected function formView(Model $model): \Illuminate\Contracts\View\View|JsonResponse
     {
         $options = [];
         $values = [];
@@ -284,14 +285,29 @@ class ResourceController extends Controller
             }
         }
 
-        return view('admin.crud.form', [
+        $data = [
             'resource' => $this->key,
             'cfg' => $this->cfg,
             'model' => $model,
             'options' => $options,
             'values' => $values,
             'hasFile' => count($this->fileFields()) > 0,
-        ]);
+        ];
+
+        // Pop-up tambah/ubah memuat isian form lewat fetch (JSON berisi potongan HTML).
+        if (request()->expectsJson()) {
+            return response()->json([
+                'judul' => ($model->exists ? 'Ubah ' : 'Tambah ') . $this->labelObjek(),
+                'subjudul' => 'Lengkapi informasi bertanda *',
+                'aksi' => $model->exists
+                    ? Panel::route('crud.update', [$this->key, $model->getKey()])
+                    : Panel::route('crud.store', $this->key),
+                'metode' => $model->exists ? 'PUT' : 'POST',
+                'html' => view('admin.crud.partials.form-fields', $data)->render(),
+            ]);
+        }
+
+        return view('admin.crud.form', $data);
     }
 
     protected function options(array $f): array
@@ -300,7 +316,7 @@ class ResourceController extends Controller
 
         if (isset($src['model'])) {
             $labels = (array) $src['label'];
-            $q = $src['model']::query();
+            $q = $src['model']::query()->with($src['with'] ?? []);
 
             if (! empty($src['restrict_admin']) && ! Auth::user()->isSuperAdmin()) {
                 $q->whereNotIn($labels[0], $src['restrict_admin']);
@@ -311,10 +327,17 @@ class ResourceController extends Controller
                 $q->whereNotIn($labels[0], $src['exclude']);
             }
 
-            return $q->orderBy($labels[0])->get()
-                ->mapWithKeys(fn ($m) => [
-                    $m->getKey() => collect($labels)->map(fn ($c) => $m->{$c})->implode(' - '),
-                ])->all();
+            // Label boleh memakai relasi (mis. 'kelas.nama_kelas'); urutkan di PHP bila begitu.
+            $perluSortPhp = str_contains($labels[0], '.');
+            if (! $perluSortPhp) {
+                $q->orderBy($labels[0]);
+            }
+
+            $items = $q->get()->mapWithKeys(fn ($m) => [
+                $m->getKey() => collect($labels)->map(fn ($c) => data_get($m, $c))->implode(' - '),
+            ]);
+
+            return ($perluSortPhp ? $items->sortBy(fn ($v) => mb_strtolower($v), SORT_NATURAL) : $items)->all();
         }
 
         return array_is_list($src) ? array_combine($src, $src) : $src;
@@ -358,6 +381,7 @@ class ResourceController extends Controller
             'penugasan_perwakilan_kelas' => $this->checkPerwakilan($validated),
             'ketidakhadiran_guru' => $this->checkKetidakhadiran($validated),
             'pengguna' => $this->checkPengguna($validated, $id),
+            'agenda' => AgendaRules::periksa($validated, $id),
             default => [],
         };
         if ($errors) {
@@ -555,7 +579,7 @@ class ResourceController extends Controller
             $m = $src['model']::find($value);
 
             return $m
-                ? collect((array) $src['label'])->map(fn ($c) => $m->{$c})->implode(' - ')
+                ? collect((array) $src['label'])->map(fn ($c) => data_get($m, $c))->implode(' - ')
                 : (string) $value;
         }
 
@@ -570,11 +594,26 @@ class ResourceController extends Controller
         return in_array((string) $e->getCode(), ['23000', '23503'], true);
     }
 
-    protected function queryError(QueryException $e, string $aksi): RedirectResponse
+    /** Akhir simpan: JSON untuk pop-up (flash dibawa ke halaman daftar), redirect untuk form biasa. */
+    protected function selesai(string $resource, string $pesan): RedirectResponse|JsonResponse
+    {
+        if (request()->expectsJson()) {
+            session()->flash('success', $pesan);
+
+            return response()->json(['ok' => true, 'redirect' => Panel::route('crud.index', $resource)]);
+        }
+
+        return redirect(Panel::route('crud.index', $resource))->with('success', $pesan);
+    }
+
+    protected function queryError(QueryException $e, string $aksi): RedirectResponse|JsonResponse
     {
         if ($this->isConstraintError($e)) {
-            return back()->withInput()->with('error',
-                "Data tidak dapat $aksi: terdapat data kembar atau relasi yang tidak valid.");
+            $pesan = "Data tidak dapat $aksi: terdapat data kembar atau relasi yang tidak valid.";
+
+            return request()->expectsJson()
+                ? response()->json(['message' => $pesan], 422)
+                : back()->withInput()->with('error', $pesan);
         }
         throw $e;
     }

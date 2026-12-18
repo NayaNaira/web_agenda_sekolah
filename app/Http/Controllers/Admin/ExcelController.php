@@ -243,7 +243,7 @@ class ExcelController extends Controller
         $guide[] = ['Tanggal', '', 'Tulis dengan format 31/12/2026 atau 2026-12-31.'];
         $guide[] = ['Kolom Aktif', '', 'Tulis Ya atau Tidak. Dikosongkan berarti Ya (data baru) atau tidak diubah (data lama).'];
         if (! empty($cfg['import']['key'])) {
-            $keyLabels = collect($cfg['import']['columns'])
+            $keyLabels = $cfg['import']['key_label'] ?? collect($cfg['import']['columns'])
                 ->whereIn('field', $cfg['import']['key'])->pluck('header')->implode(' + ');
             $guide[] = ['Data lama', '', "Jika {$keyLabels} sudah ada di sistem, datanya DIPERBARUI. Jika belum ada, dibuat baru."];
         } else {

@@ -419,14 +419,32 @@ return [
         ],
     ],
 
-    // ------------------------------------------- PEMANTAUAN (READ-ONLY)
-    // Data diisi oleh Guru Pengajar, bukan lewat panel ini.
+    // ------------------------------------------------------------- PEMANTAUAN
+    // Agenda sehari-hari diisi oleh Guru Pengajar. Super Admin boleh menambah,
+    // mengubah, menghapus, dan mengimpor agenda; Admin hanya dapat melihat
+    // (tidak ada 'admin_write').
     'agenda' => [
         'title' => 'Agenda Mengajar',
         'group' => 'Pemantauan',
-        'readonly' => true,
         'admin_access' => true,
         'model' => Agenda::class,
+        'import' => [
+            'key' => ['id_jadwal', 'tanggal'],
+            'resolver' => \App\Support\AgendaRules::class,
+            'key_label' => 'Tanggal + Kode Kelas + Kode Mapel',
+            'columns' => [
+                ['header' => 'Tanggal', 'field' => 'tanggal', 'type' => 'date', 'required' => true, 'hint' => 'Harus jatuh pada hari yang sama dengan jadwalnya dan tidak boleh tanggal yang belum terjadi.'],
+                ['header' => 'Kode Kelas', 'field' => 'kode_kelas', 'virtual' => true, 'required' => true, 'hint' => 'Harus sudah ada di data Kelas.'],
+                ['header' => 'Kode Mapel', 'field' => 'kode_mapel', 'virtual' => true, 'required' => true, 'hint' => 'Harus sudah ada di data Mata Pelajaran.'],
+                ['header' => 'JP Mulai', 'field' => 'jp_mulai', 'virtual' => true, 'required' => false, 'hint' => 'Opsional. Isi bila kelas dan mapel yang sama punya lebih dari satu jadwal pada hari itu.'],
+                ['header' => 'NIP Guru Pengisi', 'field' => 'id_guru_pengisi', 'required' => true, 'lookup' => ['model' => Guru::class, 'by' => 'nip'], 'hint' => 'Guru dicocokkan lewat NIP. Boleh guru pengganti.'],
+                ['header' => 'Jenis Materi', 'field' => 'jenis_materi', 'case' => 'title', 'hint' => 'Teori, Praktik, atau Lainnya. Kosong = Teori.'],
+                ['header' => 'Materi', 'field' => 'materi', 'required' => true],
+                ['header' => 'Catatan', 'field' => 'catatan', 'hint' => 'Opsional.'],
+                ['header' => 'Status', 'field' => 'status', 'case' => 'title', 'hint' => 'Sudah Diisi, Perlu Perbaikan, atau Draf. Kosong = Sudah Diisi (data baru) atau tidak diubah (data lama).'],
+                ['header' => 'Catatan Perbaikan', 'field' => 'catatan_perbaikan', 'hint' => 'Opsional.'],
+            ],
+        ],
         'with' => ['jadwal.kelas', 'jadwal.mapel', 'guruPengisi'],
         'search' => ['materi', 'guruPengisi.nama_guru', 'status'],
         'order' => [['tanggal', 'desc'], ['id_agenda', 'desc']],
@@ -439,7 +457,20 @@ return [
             ['key' => 'materi', 'label' => 'Materi'],
             ['key' => 'status', 'label' => 'Status'],
         ],
-        'fields' => [],
+        'fields' => [
+            'id_jadwal' => ['label' => 'Jadwal Pelajaran', 'type' => 'select', 'rules' => 'required|exists:jadwal_pelajaran,id_jadwal',
+                'options' => ['model' => JadwalPelajaran::class, 'with' => ['kelas', 'mapel'], 'label' => ['kelas.nama_kelas', 'mapel.nama_mapel', 'hari', 'jam_ke_mulai']],
+                'hint' => 'Urutan: kelas - mata pelajaran - hari - jam ke- (mulai).'],
+            'tanggal' => ['label' => 'Tanggal', 'type' => 'date', 'rules' => 'required|date|before_or_equal:today',
+                'hint' => 'Harus jatuh pada hari yang sama dengan jadwal. Satu jadwal hanya punya satu agenda per tanggal.'],
+            'id_guru_pengisi' => ['label' => 'Guru Pengisi', 'type' => 'select', 'rules' => 'required|exists:guru,id_guru',
+                'options' => ['model' => Guru::class, 'label' => 'nama_guru'], 'hint' => 'Guru pemilik jadwal atau guru pengganti.'],
+            'jenis_materi' => ['label' => 'Jenis Materi', 'type' => 'select', 'rules' => 'required|in:Teori,Praktik,Lainnya', 'options' => ['Teori', 'Praktik', 'Lainnya'], 'default' => 'Teori'],
+            'materi' => ['label' => 'Materi', 'type' => 'textarea', 'rules' => 'required|string|max:5000'],
+            'catatan' => ['label' => 'Catatan', 'type' => 'textarea', 'rules' => 'nullable|string|max:5000'],
+            'status' => ['label' => 'Status', 'type' => 'select', 'rules' => 'required|in:Sudah Diisi,Perlu Perbaikan,Draf', 'options' => ['Sudah Diisi', 'Perlu Perbaikan', 'Draf'], 'default' => 'Sudah Diisi'],
+            'catatan_perbaikan' => ['label' => 'Catatan Perbaikan', 'type' => 'textarea', 'rules' => 'nullable|string|max:5000'],
+        ],
     ],
 
     'presensi_siswa' => [
