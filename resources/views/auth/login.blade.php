@@ -11,6 +11,24 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+
+    {{-- Animasi Halus Ringan untuk Pop-up Modal --}}
+    <style>
+        @keyframes modalFadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes modalScaleIn {
+            from { opacity: 0; transform: translateY(10px) scale(0.96); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .animate-modal-backdrop {
+            animation: modalFadeIn 0.18s ease-out forwards;
+        }
+        .animate-modal-card {
+            animation: modalScaleIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
 </head>
 <body class="min-h-screen bg-white font-sans text-slate-900 antialiased selection:bg-[#0047AB] selection:text-white overflow-x-hidden">
 
@@ -165,7 +183,7 @@
                         @enderror
                     </div>
 
-                    {{-- Ingat Saya & Lupa Password --}}
+                    {{-- Ingat Saya & Lupa Password (href backend tetap utuh, klik kiri buka pop-up) --}}
                     <div class="flex items-center justify-between pt-1">
                         <label class="inline-flex items-center gap-2 cursor-pointer select-none">
                             <input
@@ -178,7 +196,11 @@
                             <span class="text-xs text-slate-600">Ingat saya</span>
                         </label>
 
-                        <a href="{{ route('password.request') }}" class="text-xs font-semibold text-[#0047AB] hover:text-blue-800 hover:underline">
+                        <a
+                            href="{{ route('password.request') }}"
+                            onclick="openForgotModal(event)"
+                            class="text-xs font-semibold text-[#0047AB] hover:text-blue-800 hover:underline transition"
+                        >
                             Lupa password?
                         </a>
                     </div>
@@ -196,15 +218,38 @@
                     </button>
                 </form>
 
-                @if (config('services.google.client_id'))
-                    <div class="flex items-center gap-3 my-5 text-[11px] text-slate-400">
-                        <span class="flex-1 h-px bg-slate-200"></span>atau<span class="flex-1 h-px bg-slate-200"></span>
-                    </div>
+                {{-- ==================== PEMISAH & TOMBOL LOGIN GOOGLE (SELALU TAMPIL) ==================== --}}
+                <div class="flex items-center gap-3 my-5 text-[11px] font-medium text-slate-400">
+                    <span class="flex-1 h-px bg-slate-200"></span>
+                    <span>atau</span>
+                    <span class="flex-1 h-px bg-slate-200"></span>
+                </div>
+
+                @if (config('services.google.client_id') && \Illuminate\Support\Facades\Route::has('auth.google'))
                     <a href="{{ route('auth.google') }}"
-                       class="w-full inline-flex items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 py-3 text-sm font-semibold text-slate-700 transition">
-                        <svg class="w-4 h-4" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.5 12.2c0-.8-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 0 1-2.2 3.3v2.7h3.5c2.1-1.9 3.3-4.7 3.3-8z"/><path fill="#34A853" d="M12 23c3 0 5.4-1 7.2-2.7l-3.5-2.7c-1 .7-2.2 1-3.7 1-2.8 0-5.2-1.9-6-4.5H2.4v2.8A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M6 14.1a6.6 6.6 0 0 1 0-4.2V7.1H2.4a11 11 0 0 0 0 9.8z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3 .6 4.2 1.6l3.1-3.1A11 11 0 0 0 2.4 7.1L6 9.9c.8-2.6 3.2-4.5 6-4.5z"/></svg>
-                        Masuk dengan Google
+                       class="w-full inline-flex items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:scale-[0.99] py-3 px-4 text-sm font-semibold text-slate-700 shadow-2xs transition cursor-pointer">
+                        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24">
+                            <path fill="#4285F4" d="M22.5 12.2c0-.8-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 0 1-2.2 3.3v2.7h3.5c2.1-1.9 3.3-4.7 3.3-8z"/>
+                            <path fill="#34A853" d="M12 23c3 0 5.4-1 7.2-2.7l-3.5-2.7c-1 .7-2.2 1-3.7 1-2.8 0-5.2-1.9-6-4.5H2.4v2.8A11 11 0 0 0 12 23z"/>
+                            <path fill="#FBBC05" d="M6 14.1a6.6 6.6 0 0 1 0-4.2V7.1H2.4a11 11 0 0 0 0 9.8z"/>
+                            <path fill="#EA4335" d="M12 5.4c1.6 0 3 .6 4.2 1.6l3.1-3.1A11 11 0 0 0 2.4 7.1L6 9.9c.8-2.6 3.2-4.5 6-4.5z"/>
+                        </svg>
+                        <span>Masuk dengan Google</span>
                     </a>
+                @else
+                    <button
+                        type="button"
+                        onclick="openModal('googleInfoModal')"
+                        class="w-full inline-flex items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:scale-[0.99] py-3 px-4 text-sm font-semibold text-slate-700 shadow-2xs transition cursor-pointer"
+                    >
+                        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24">
+                            <path fill="#4285F4" d="M22.5 12.2c0-.8-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 0 1-2.2 3.3v2.7h3.5c2.1-1.9 3.3-4.7 3.3-8z"/>
+                            <path fill="#34A853" d="M12 23c3 0 5.4-1 7.2-2.7l-3.5-2.7c-1 .7-2.2 1-3.7 1-2.8 0-5.2-1.9-6-4.5H2.4v2.8A11 11 0 0 0 12 23z"/>
+                            <path fill="#FBBC05" d="M6 14.1a6.6 6.6 0 0 1 0-4.2V7.1H2.4a11 11 0 0 0 0 9.8z"/>
+                            <path fill="#EA4335" d="M12 5.4c1.6 0 3 .6 4.2 1.6l3.1-3.1A11 11 0 0 0 2.4 7.1L6 9.9c.8-2.6 3.2-4.5 6-4.5z"/>
+                        </svg>
+                        <span>Masuk dengan Google</span>
+                    </button>
                 @endif
 
                 {{-- Bantuan Admin --}}
@@ -227,6 +272,204 @@
 
     </div>
 
+    {{-- ==================== POP-UP 1: LUPA PASSWORD ==================== --}}
+    @php
+        $hasPasswordEmailRoute = \Illuminate\Support\Facades\Route::has('password.email');
+    @endphp
+    <div
+        id="forgotPasswordModal"
+        onclick="handleBackdropClick(event, 'forgotPasswordModal')"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="forgotModalTitle"
+        class="animate-modal-backdrop fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/55 backdrop-blur-[2px] p-4 overflow-y-auto"
+    >
+        <div class="animate-modal-card bg-white rounded-3xl max-w-[440px] w-full p-6 sm:p-8 shadow-2xl border border-slate-100 my-auto">
+
+            {{-- STATE 1: FORM INPUT EMAIL RESET --}}
+            <div id="forgotFormState">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="w-12 h-12 rounded-2xl bg-[#EDF4FC] text-[#0047AB] flex items-center justify-center shrink-0">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
+                            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                        </svg>
+                    </div>
+
+                    <button
+                        type="button"
+                        onclick="closeModal('forgotPasswordModal')"
+                        aria-label="Tutup pop-up"
+                        class="p-1.5 -mr-1.5 -mt-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition cursor-pointer"
+                    >
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M18 6 6 18M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <h3 id="forgotModalTitle" class="font-heading text-xl sm:text-[22px] font-extrabold text-[#0F172A] tracking-tight mt-5">
+                    Lupa password?
+                </h3>
+
+                <p class="text-xs sm:text-[13px] text-slate-500 mt-2 leading-relaxed">
+                    Masukkan alamat email akun sekolah Anda. Kami akan mengirimkan tautan untuk mengatur ulang password Anda.
+                </p>
+
+                <form
+                    id="forgotPasswordForm"
+                    method="POST"
+                    action="{{ $hasPasswordEmailRoute ? route('password.email') : '#' }}"
+                    data-demo="{{ $hasPasswordEmailRoute ? '0' : '1' }}"
+                    onsubmit="handleForgotPasswordSubmit(event)"
+                    class="mt-5 space-y-4"
+                >
+                    @csrf
+
+                    <div>
+                        <label for="reset_email" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                            Email akun sekolah
+                        </label>
+                        <input
+                            id="reset_email"
+                            name="email"
+                            type="email"
+                            placeholder="nama@email.com"
+                            autocomplete="email"
+                            required
+                            class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-[#0047AB] focus:ring-3 focus:ring-[#0047AB]/15 bg-white text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none transition"
+                        >
+                    </div>
+
+                    {{-- Info Bantuan Admin Sekolah --}}
+                    <div class="bg-[#EDF4FC]/80 rounded-xl px-4 py-3 flex items-start gap-2.5 text-[#0047AB]">
+                        <svg class="w-4 h-4 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"/>
+                            <path d="M12 16v-4"/>
+                            <path d="M12 8h.01"/>
+                        </svg>
+                        <p class="text-[11px] sm:text-xs leading-relaxed">
+                            Tidak punya akses ke email tersebut?
+                            @if (config('sekolah.kontak_admin_wa'))
+                                <a href="https://wa.me/{{ config('sekolah.kontak_admin_wa') }}" target="_blank" rel="noopener" class="font-bold underline hover:text-blue-900">
+                                    Hubungi admin sekolah
+                                </a>
+                            @else
+                                <span class="font-bold">Hubungi admin sekolah</span>
+                            @endif
+                            untuk reset manual.
+                        </p>
+                    </div>
+
+                    <div class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2.5 pt-2">
+                        <button
+                            type="button"
+                            onclick="closeModal('forgotPasswordModal')"
+                            class="sm:w-32 py-3 px-4 rounded-xl bg-[#EDF4FC] hover:bg-blue-100/80 text-[#0047AB] font-semibold text-xs sm:text-sm transition cursor-pointer"
+                        >
+                            Batal
+                        </button>
+
+                        <button
+                            type="submit"
+                            class="flex-1 py-3 px-5 rounded-xl bg-[#0047AB] hover:bg-blue-800 active:scale-[0.99] text-white font-semibold text-xs sm:text-sm shadow-sm shadow-blue-900/15 transition cursor-pointer"
+                        >
+                            Kirim tautan reset
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            {{-- STATE 2: KONFIRMASI BERHASIL (MODE PROTOTYPE / JIKA route password.email BELUM ADA) --}}
+            <div id="forgotSuccessState" class="hidden">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="20 6 9 17 4 12"/>
+                        </svg>
+                    </div>
+
+                    <button
+                        type="button"
+                        onclick="closeModal('forgotPasswordModal')"
+                        aria-label="Tutup pop-up"
+                        class="p-1.5 -mr-1.5 -mt-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition cursor-pointer"
+                    >
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M18 6 6 18M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <h3 class="font-heading text-xl sm:text-[22px] font-extrabold text-[#0F172A] tracking-tight mt-5">
+                    Permintaan terkirim
+                </h3>
+
+                <p class="text-xs sm:text-[13px] text-slate-500 mt-2.5 leading-relaxed">
+                    Jika alamat <span id="resetEmailPreview" class="font-bold text-slate-800"></span> terdaftar, tautan untuk mengatur ulang password akan dikirim ke kotak masuk email Anda.
+                </p>
+
+                <button
+                    type="button"
+                    onclick="closeModal('forgotPasswordModal')"
+                    class="w-full mt-7 py-3.5 px-5 rounded-xl bg-[#0047AB] hover:bg-blue-800 active:scale-[0.99] text-white font-semibold text-xs sm:text-sm shadow-sm transition cursor-pointer"
+                >
+                    Kembali ke halaman masuk
+                </button>
+            </div>
+        </div>
+    </div>
+
+    {{-- ==================== POP-UP 2: INFO GOOGLE OAUTH BELUM DIKONFIGURASI ==================== --}}
+    <div
+        id="googleInfoModal"
+        onclick="handleBackdropClick(event, 'googleInfoModal')"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="googleInfoTitle"
+        class="animate-modal-backdrop fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/55 backdrop-blur-[2px] p-4 overflow-y-auto"
+    >
+        <div class="animate-modal-card bg-white rounded-3xl max-w-[400px] w-full p-6 sm:p-8 shadow-2xl border border-slate-100 my-auto">
+            <div class="flex items-start justify-between gap-3">
+                <div class="w-12 h-12 rounded-2xl bg-[#EDF4FC] flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24">
+                        <path fill="#4285F4" d="M22.5 12.2c0-.8-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 0 1-2.2 3.3v2.7h3.5c2.1-1.9 3.3-4.7 3.3-8z"/>
+                        <path fill="#34A853" d="M12 23c3 0 5.4-1 7.2-2.7l-3.5-2.7c-1 .7-2.2 1-3.7 1-2.8 0-5.2-1.9-6-4.5H2.4v2.8A11 11 0 0 0 12 23z"/>
+                        <path fill="#FBBC05" d="M6 14.1a6.6 6.6 0 0 1 0-4.2V7.1H2.4a11 11 0 0 0 0 9.8z"/>
+                        <path fill="#EA4335" d="M12 5.4c1.6 0 3 .6 4.2 1.6l3.1-3.1A11 11 0 0 0 2.4 7.1L6 9.9c.8-2.6 3.2-4.5 6-4.5z"/>
+                    </svg>
+                </div>
+
+                <button
+                    type="button"
+                    onclick="closeModal('googleInfoModal')"
+                    aria-label="Tutup pop-up"
+                    class="p-1.5 -mr-1.5 -mt-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition cursor-pointer"
+                >
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M18 6 6 18M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <h3 id="googleInfoTitle" class="font-heading text-lg sm:text-xl font-extrabold text-[#0F172A] tracking-tight mt-5">
+                Login Google belum aktif
+            </h3>
+
+            <p class="text-xs sm:text-[13px] text-slate-500 mt-2.5 leading-relaxed">
+                Layanan masuk menggunakan akun Google belum dikonfigurasi pada sistem. Silakan masuk dengan email dan password atau hubungi admin sekolah.
+            </p>
+
+            <button
+                type="button"
+                onclick="closeModal('googleInfoModal')"
+                class="w-full mt-7 py-3 px-5 rounded-xl bg-[#0047AB] hover:bg-blue-800 active:scale-[0.99] text-white font-semibold text-xs sm:text-sm transition cursor-pointer"
+            >
+                Mengerti
+            </button>
+        </div>
+    </div>
+
     <script>
         function togglePassword() {
             const passwordInput = document.getElementById('password');
@@ -238,6 +481,71 @@
             eyeOpen.classList.toggle('hidden', isPassword);
             eyeClosed.classList.toggle('hidden', !isPassword);
         }
+
+        function openForgotModal(event) {
+            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+                return;
+            }
+            event.preventDefault();
+            openModal('forgotPasswordModal', true);
+        }
+
+        function openModal(id, isForgot = false) {
+            const modal = document.getElementById(id);
+            if (!modal) return;
+
+            if (isForgot) {
+                document.getElementById('forgotFormState').classList.remove('hidden');
+                document.getElementById('forgotSuccessState').classList.add('hidden');
+
+                const loginEmail = document.getElementById('email').value.trim();
+                const resetInput = document.getElementById('reset_email');
+                if (loginEmail && !resetInput.value) {
+                    resetInput.value = loginEmail;
+                }
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.body.classList.add('overflow-hidden');
+
+            if (isForgot) {
+                setTimeout(() => document.getElementById('reset_email').focus(), 50);
+            }
+        }
+
+        function closeModal(id) {
+            const modal = document.getElementById(id);
+            if (!modal) return;
+
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.body.classList.remove('overflow-hidden');
+        }
+
+        function handleBackdropClick(event, id) {
+            if (event.target.id === id) {
+                closeModal(id);
+            }
+        }
+
+        function handleForgotPasswordSubmit(event) {
+            const form = event.currentTarget;
+            if (form.dataset.demo === '1') {
+                event.preventDefault();
+                const emailVal = document.getElementById('reset_email').value.trim();
+                document.getElementById('resetEmailPreview').textContent = emailVal;
+                document.getElementById('forgotFormState').classList.add('hidden');
+                document.getElementById('forgotSuccessState').classList.remove('hidden');
+            }
+        }
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') {
+                closeModal('forgotPasswordModal');
+                closeModal('googleInfoModal');
+            }
+        });
     </script>
 </body>
 </html>

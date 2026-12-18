@@ -5,6 +5,12 @@
 
     $admin = Panel::prefix() === 'admin';
     $dataMaster = Panel::tabDataMaster();
+    $isAgendaSuperAdmin = $resource === 'agenda' && ! $admin;
+
+    // Ubah dua nilai ini jika teks pada kolom STATUS di tabel database Anda berbeda
+    // (contoh: 'Selesai', 'Terkirim', 'Draft', 'Kosong', dll.).
+    $statusSudahDiisi = 'Tersimpan';
+    $statusBelumDiisi = 'Belum diisi';
 
     // Judul & subjudul halaman (mengikuti desain; Admin memakai istilah menu Admin).
     $judulHalaman = $cfg['title'];
@@ -54,6 +60,13 @@
 
         @unless ($admin && isset($dataMaster[$resource]))
             <div class="flex flex-wrap items-center gap-2.5 self-start">
+                @if ($isAgendaSuperAdmin && ! $canWrite)
+                    <button type="button" onclick="bukaModalInfoAgenda()" class="{{ $tombolBiru }} cursor-pointer">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                        <span>Buat form agenda</span>
+                    </button>
+                @endif
+
                 @include('admin.crud.partials.aksi-header')
             </div>
         @endunless
@@ -82,6 +95,34 @@
 
     {{-- ==================== KARTU TABEL ==================== --}}
     <div class="bg-white rounded-2xl shadow-2xs p-4 sm:p-6">
+
+        {{-- ==================== TAB FILTER AGENDA (KHUSUS SUPER ADMIN) ==================== --}}
+        @if ($isAgendaSuperAdmin)
+            @php
+                $qLower = \Illuminate\Support\Str::lower(trim($term));
+                $aktifSemua = $qLower === '';
+                $aktifSudah = $qLower === \Illuminate\Support\Str::lower($statusSudahDiisi);
+                $aktifBelum = $qLower === \Illuminate\Support\Str::lower($statusBelumDiisi);
+            @endphp
+            <div class="flex flex-wrap items-center gap-2 pb-4 mb-5 border-b border-slate-100" role="tablist" aria-label="Filter status agenda">
+                <a href="{{ Panel::route('crud.index', $resource) }}"
+                   class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-[13px] font-bold transition {{ $aktifSemua ? 'bg-[#0066FF] text-white shadow-2xs' : 'bg-[#F2F7FD] text-slate-600 hover:bg-blue-100/70 hover:text-[#0066FF]' }}">
+                    <span>Semua</span>
+                </a>
+
+                <a href="{{ Panel::route('crud.index', $resource) . '?q=' . urlencode($statusSudahDiisi) }}"
+                   class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-[13px] font-bold transition {{ $aktifSudah ? 'bg-[#10B981] text-white shadow-2xs' : 'bg-[#F2F7FD] text-slate-600 hover:bg-[#ECFDF5] hover:text-[#10B981]' }}">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                    <span>Sudah diisi</span>
+                </a>
+
+                <a href="{{ Panel::route('crud.index', $resource) . '?q=' . urlencode($statusBelumDiisi) }}"
+                   class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-[13px] font-bold transition {{ $aktifBelum ? 'bg-[#D97706] text-white shadow-2xs' : 'bg-[#F2F7FD] text-slate-600 hover:bg-[#FEF3C7]/70 hover:text-[#D97706]' }}">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                    <span>Belum diisi</span>
+                </a>
+            </div>
+        @endif
 
         <form method="GET" class="flex flex-col lg:flex-row lg:items-center gap-3 mb-6">
             <div class="relative w-full lg:w-[340px]">
@@ -155,6 +196,41 @@
             {{ $rows->links('pagination.admin') }}
         </div>
     </div>
+
+    {{-- ==================== MODAL INFO BUAT AGENDA (SAAT READ-ONLY) ==================== --}}
+    @if ($isAgendaSuperAdmin && ! $canWrite)
+        <div id="modalInfoAgenda" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-[2px] p-4" onclick="if (event.target === this) tutupModalInfoAgenda()">
+            <div class="relative w-full max-w-[440px] rounded-3xl bg-white p-7 shadow-2xl">
+                <button type="button" onclick="tutupModalInfoAgenda()" aria-label="Tutup" class="absolute right-6 top-6 text-slate-400 hover:text-slate-700 cursor-pointer">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+                <div class="w-12 h-12 rounded-2xl bg-[#E9F2FD] text-[#0066FF] flex items-center justify-center">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                </div>
+                <h2 class="font-heading text-xl font-extrabold text-[#0F2A5C] mt-5">Form agenda belum diaktifkan</h2>
+                <p class="text-xs sm:text-[13px] leading-relaxed text-slate-500 mt-3 mb-7">
+                    Di <code class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">config/crud.php</code>, entri <code class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">'agenda'</code> masih berstatus <code class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">'readonly' =&gt; true</code> dengan <code class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">'fields' =&gt; []</code>. Setelah mode baca-saja dibuka dan kolom form diisi sesuai tabel database, tombol ini akan otomatis membuka form simpan ke database.
+                </p>
+                <button type="button" onclick="tutupModalInfoAgenda()" class="w-full rounded-xl bg-[#0066FF] hover:bg-[#0052CC] py-3.5 text-xs sm:text-[13px] font-bold text-white transition cursor-pointer">Mengerti</button>
+            </div>
+        </div>
+
+        <script>
+            function bukaModalInfoAgenda() {
+                const m = document.getElementById('modalInfoAgenda');
+                if (!m) return;
+                m.classList.remove('hidden');
+                m.classList.add('flex');
+            }
+            function tutupModalInfoAgenda() {
+                const m = document.getElementById('modalInfoAgenda');
+                if (!m) return;
+                m.classList.add('hidden');
+                m.classList.remove('flex');
+            }
+            document.addEventListener('keydown', function (e) { if (e.key === 'Escape') tutupModalInfoAgenda(); });
+        </script>
+    @endif
 
     {{-- ==================== MODAL HAPUS ==================== --}}
     @if ($canWrite)

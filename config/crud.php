@@ -419,12 +419,12 @@ return [
         ],
     ],
 
-    // ------------------------------------------- PEMANTAUAN (READ-ONLY)
-    // Data diisi oleh Guru Pengajar, bukan lewat panel ini.
+    // ------------------------------------------- PEMANTAUAN
+    // Mode tulis dibuka khusus Super Admin agar bisa membuat form agenda kosong.
     'agenda' => [
         'title' => 'Agenda Mengajar',
         'group' => 'Pemantauan',
-        'readonly' => true,
+        'readonly' => false,
         'admin_access' => true,
         'model' => Agenda::class,
         'with' => ['jadwal.kelas', 'jadwal.mapel', 'guruPengisi'],
@@ -439,7 +439,54 @@ return [
             ['key' => 'materi', 'label' => 'Materi'],
             ['key' => 'status', 'label' => 'Status'],
         ],
-        'fields' => [],
+        'fields' => [
+            'tanggal' => [
+                'label' => 'Tanggal',
+                'type' => 'date',
+                'rules' => 'required|date',
+            ],
+            // CEK: pastikan nama kolom 'id_jadwal' dan PK 'jadwal_pelajaran,id_jadwal' sesuai Agenda.php & database
+            'id_jadwal' => [
+                'label' => 'Jadwal Pelajaran',
+                'type' => 'select',
+                'rules' => 'required|exists:jadwal_pelajaran,id_jadwal',
+                'options' => [
+                    'model' => JadwalPelajaran::class,
+                    'label' => ['hari', 'jam_ke_mulai', 'jam_ke_selesai'],
+                ],
+            ],
+            // CEK: pastikan nama kolom 'id_guru_pengisi' sesuai Agenda.php (bisa jadi 'id_guru') & apakah boleh NULL
+            'id_guru_pengisi' => [
+                'label' => 'Guru Pengisi',
+                'type' => 'select',
+                'rules' => 'nullable|exists:guru,id_guru',
+                'options' => [
+                    'model' => Guru::class,
+                    'label' => 'nama_guru',
+                ],
+            ],
+            // CEK: samakan tipe/pilihan 'in:...' dengan nilai asli kolom jenis_materi di database
+            'jenis_materi' => [
+                'label' => 'Jenis Materi',
+                'type' => 'text',
+                'rules' => 'nullable|string|max:100',
+            ],
+            // CEK: pastikan kolom materi boleh NULL di database untuk agenda kosong
+            'materi' => [
+                'label' => 'Materi Pembelajaran',
+                'type' => 'textarea',
+                'rules' => 'nullable|string',
+                'hint' => 'Boleh dikosongkan agar diisi oleh guru pengampu.',
+            ],
+            // CEK: samakan opsi status dengan nilai asli di database & variabel di admin/crud/index.blade.php
+            'status' => [
+                'label' => 'Status',
+                'type' => 'select',
+                'rules' => 'required|in:Belum diisi,Tersimpan',
+                'options' => ['Belum diisi', 'Tersimpan'],
+                'default' => 'Belum diisi',
+            ],
+        ],
     ],
 
     'presensi_siswa' => [
