@@ -178,7 +178,7 @@ class GuruPengajarController extends Controller
             ->where('status', 'Hadir')->where('dicatat_oleh', $request->user()->id_pengguna);
         $berkas = LampiranAgenda::where('id_agenda', $id)->pluck('path_berkas');
         try {
-            DB::transaction(function () use ($agenda, $request, $id) {
+            DB::transaction(function () use ($agenda, $request, $id, $hadirOtomatis) {
                 LampiranAgenda::where('id_agenda', $id)->delete();
                 DB::table('presensi_siswa')->where('id_agenda', $id)->delete();
                 $this->log($request, 'Hapus', $id, $agenda->toArray(), null);

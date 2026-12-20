@@ -82,7 +82,7 @@ class TiketBantuanController extends Controller
      *
      * @return array<int, string>
      */
-    protected function penerima(string $tujuan): array
+    public function penerima(string $tujuan): array
     {
         // 1) Alamat yang diatur di .env (TIKET_EMAIL_ADMIN / TIKET_EMAIL_SUPER_ADMIN) didahulukan.
         $kunci = $tujuan === 'Admin' ? 'sekolah.tiket_email_admin' : 'sekolah.tiket_email_super_admin';
