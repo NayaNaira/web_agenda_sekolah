@@ -135,13 +135,15 @@
         <div class="p-4 space-y-3">
             {{-- Super Admin tidak perlu kotak bantuan. --}}
             @if ($peranPanel !== 'Super Admin')
-                <div class="bg-[#F4F7FB] rounded-2xl p-3.5 flex items-center gap-3">
+                {{-- Admin: bantuan = tiket ke Super Admin (dikirim ke email Super Admin). --}}
+                <button type="button" onclick="bukaTiket(event)"
+                        class="w-full text-left bg-[#F4F7FB] hover:bg-[#EAF1FB] rounded-2xl p-3.5 flex items-center gap-3 transition cursor-pointer">
                     <div class="w-7 h-7 rounded-full border-2 border-[#0066FF] text-[#0066FF] flex items-center justify-center shrink-0 text-xs font-extrabold">?</div>
                     <div>
                         <p class="text-xs font-bold text-slate-800">Butuh bantuan?</p>
                         <p class="text-[11px] text-slate-400">Hubungi Super Admin</p>
                     </div>
-                </div>
+                </button>
             @endif
 
             <form action="{{ route('logout') }}" method="POST">
@@ -249,5 +251,9 @@
     }
 </script>
 
+    {{-- Pop-up tiket ke Super Admin (di luar sidebar agar tidak terpotong). --}}
+    @if ($peranPanel !== 'Super Admin')
+        @include('partials.modal-tiket', ['tiketTujuan' => 'Super Admin', 'tiketUser' => $pengguna])
+    @endif
 </body>
 </html>

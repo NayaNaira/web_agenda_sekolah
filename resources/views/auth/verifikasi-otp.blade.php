@@ -3,7 +3,7 @@
 @section('isi')
     <h1 class="font-heading text-2xl font-extrabold text-[#0F172A] leading-tight">Masukkan kode OTP</h1>
     <p class="text-xs sm:text-sm leading-relaxed text-slate-500 mt-2 mb-6">
-        Kode 6 angka diterima dari Super Admin sekolah dan berlaku {{ config('sekolah.otp_menit') }} menit.
+        Kode 6 angka dikirim ke email Anda dan berlaku {{ config('sekolah.otp_menit') }} menit.
     </p>
 
     <form method="POST" action="{{ route('password.otp.verify') }}" class="space-y-5">

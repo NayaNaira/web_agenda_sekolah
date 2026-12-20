@@ -3,7 +3,7 @@
 @section('isi')
     <h1 class="font-heading text-2xl font-extrabold text-[#0F172A] leading-tight">Lupa password?</h1>
     <p class="text-xs sm:text-sm leading-relaxed text-slate-500 mt-2 mb-6">
-        Masukkan email akun Anda. Kode OTP dikirim ke email <strong>Super Admin</strong> sekolah; minta kode tersebut kepada Super Admin, lalu masukkan di langkah berikutnya.
+        Masukkan email akun Anda. Kode OTP 6 digit akan dikirim ke email tersebut, lalu masukkan kodenya di langkah berikutnya.
     </p>
 
     <form method="POST" action="{{ route('password.email') }}" class="space-y-5">

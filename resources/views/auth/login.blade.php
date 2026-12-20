@@ -252,15 +252,10 @@
                     </button>
                 @endif
 
-                {{-- Bantuan Admin --}}
+                {{-- Bantuan Admin: tiket (nama, email, masalah) yang dikirim ke email admin sekolah --}}
                 <p class="text-center text-xs text-slate-400 mt-6">
                     Kesulitan masuk?
-                    @if (config('sekolah.kontak_admin_wa'))
-                        <a href="https://wa.me/{{ config('sekolah.kontak_admin_wa') }}" target="_blank" rel="noopener"
-                           class="text-slate-600 font-medium hover:text-[#0047AB] transition">Hubungi admin sekolah</a>
-                    @else
-                        <span class="text-slate-600 font-medium">Hubungi admin sekolah</span>
-                    @endif
+                    <a href="#" onclick="bukaTiket(event)" class="text-slate-600 font-medium hover:text-[#0047AB] hover:underline transition">Hubungi admin sekolah</a>
                 </p>
             </div>
 
@@ -272,10 +267,7 @@
 
     </div>
 
-    {{-- ==================== POP-UP 1: LUPA PASSWORD ==================== --}}
-    @php
-        $hasPasswordEmailRoute = \Illuminate\Support\Facades\Route::has('password.email');
-    @endphp
+    {{-- ==================== POP-UP 1: LUPA PASSWORD (email -> kode OTP -> password baru) ==================== --}}
     <div
         id="forgotPasswordModal"
         onclick="handleBackdropClick(event, 'forgotPasswordModal')"
@@ -286,136 +278,106 @@
     >
         <div class="animate-modal-card bg-white rounded-3xl max-w-[440px] w-full p-6 sm:p-8 shadow-2xl border border-slate-100 my-auto">
 
-            {{-- STATE 1: FORM INPUT EMAIL RESET --}}
-            <div id="forgotFormState">
-                <div class="flex items-start justify-between gap-3">
-                    <div class="w-12 h-12 rounded-2xl bg-[#EDF4FC] text-[#0047AB] flex items-center justify-center shrink-0">
-                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
-                            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-                        </svg>
-                    </div>
-
-                    <button
-                        type="button"
-                        onclick="closeModal('forgotPasswordModal')"
-                        aria-label="Tutup pop-up"
-                        class="p-1.5 -mr-1.5 -mt-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition cursor-pointer"
-                    >
-                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M18 6 6 18M6 6l12 12"/>
-                        </svg>
-                    </button>
+            {{-- Kepala pop-up (sama dengan pop-up Google): ikon kiri, tombol tutup kanan --}}
+            <div class="flex items-start justify-between gap-3">
+                <div id="fpIkon" class="w-12 h-12 rounded-2xl bg-[#EDF4FC] text-[#0047AB] flex items-center justify-center shrink-0">
+                    <svg data-fp-ikon="email" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
+                    <svg data-fp-ikon="otp" class="w-5 h-5 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+                    <svg data-fp-ikon="baru" class="w-5 h-5 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                    <svg data-fp-ikon="selesai" class="w-5 h-5 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                 </div>
-
-                <h3 id="forgotModalTitle" class="font-heading text-xl sm:text-[22px] font-extrabold text-[#0F172A] tracking-tight mt-5">
-                    Lupa password?
-                </h3>
-
-                <p class="text-xs sm:text-[13px] text-slate-500 mt-2 leading-relaxed">
-                    Masukkan alamat email akun sekolah Anda. Kami akan mengirimkan tautan untuk mengatur ulang password Anda.
-                </p>
-
-                <form
-                    id="forgotPasswordForm"
-                    method="POST"
-                    action="{{ $hasPasswordEmailRoute ? route('password.email') : '#' }}"
-                    data-demo="{{ $hasPasswordEmailRoute ? '0' : '1' }}"
-                    onsubmit="handleForgotPasswordSubmit(event)"
-                    class="mt-5 space-y-4"
-                >
-                    @csrf
-
-                    <div>
-                        <label for="reset_email" class="block text-xs font-semibold text-slate-700 mb-1.5">
-                            Email akun sekolah
-                        </label>
-                        <input
-                            id="reset_email"
-                            name="email"
-                            type="email"
-                            placeholder="nama@email.com"
-                            autocomplete="email"
-                            required
-                            class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-[#0047AB] focus:ring-3 focus:ring-[#0047AB]/15 bg-white text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none transition"
-                        >
-                    </div>
-
-                    {{-- Info Bantuan Admin Sekolah --}}
-                    <div class="bg-[#EDF4FC]/80 rounded-xl px-4 py-3 flex items-start gap-2.5 text-[#0047AB]">
-                        <svg class="w-4 h-4 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <circle cx="12" cy="12" r="10"/>
-                            <path d="M12 16v-4"/>
-                            <path d="M12 8h.01"/>
-                        </svg>
-                        <p class="text-[11px] sm:text-xs leading-relaxed">
-                            Tidak punya akses ke email tersebut?
-                            @if (config('sekolah.kontak_admin_wa'))
-                                <a href="https://wa.me/{{ config('sekolah.kontak_admin_wa') }}" target="_blank" rel="noopener" class="font-bold underline hover:text-blue-900">
-                                    Hubungi admin sekolah
-                                </a>
-                            @else
-                                <span class="font-bold">Hubungi admin sekolah</span>
-                            @endif
-                            untuk reset manual.
-                        </p>
-                    </div>
-
-                    <div class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2.5 pt-2">
-                        <button
-                            type="button"
-                            onclick="closeModal('forgotPasswordModal')"
-                            class="sm:w-32 py-3 px-4 rounded-xl bg-[#EDF4FC] hover:bg-blue-100/80 text-[#0047AB] font-semibold text-xs sm:text-sm transition cursor-pointer"
-                        >
-                            Batal
-                        </button>
-
-                        <button
-                            type="submit"
-                            class="flex-1 py-3 px-5 rounded-xl bg-[#0047AB] hover:bg-blue-800 active:scale-[0.99] text-white font-semibold text-xs sm:text-sm shadow-sm shadow-blue-900/15 transition cursor-pointer"
-                        >
-                            Kirim tautan reset
-                        </button>
-                    </div>
-                </form>
-            </div>
-
-            {{-- STATE 2: KONFIRMASI BERHASIL (MODE PROTOTYPE / JIKA route password.email BELUM ADA) --}}
-            <div id="forgotSuccessState" class="hidden">
-                <div class="flex items-start justify-between gap-3">
-                    <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                            <polyline points="20 6 9 17 4 12"/>
-                        </svg>
-                    </div>
-
-                    <button
-                        type="button"
-                        onclick="closeModal('forgotPasswordModal')"
-                        aria-label="Tutup pop-up"
-                        class="p-1.5 -mr-1.5 -mt-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition cursor-pointer"
-                    >
-                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M18 6 6 18M6 6l12 12"/>
-                        </svg>
-                    </button>
-                </div>
-
-                <h3 class="font-heading text-xl sm:text-[22px] font-extrabold text-[#0F172A] tracking-tight mt-5">
-                    Permintaan terkirim
-                </h3>
-
-                <p class="text-xs sm:text-[13px] text-slate-500 mt-2.5 leading-relaxed">
-                    Jika alamat <span id="resetEmailPreview" class="font-bold text-slate-800"></span> terdaftar, tautan untuk mengatur ulang password akan dikirim ke kotak masuk email Anda.
-                </p>
 
                 <button
                     type="button"
                     onclick="closeModal('forgotPasswordModal')"
-                    class="w-full mt-7 py-3.5 px-5 rounded-xl bg-[#0047AB] hover:bg-blue-800 active:scale-[0.99] text-white font-semibold text-xs sm:text-sm shadow-sm transition cursor-pointer"
+                    aria-label="Tutup pop-up"
+                    class="p-1.5 -mr-1.5 -mt-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition cursor-pointer"
                 >
-                    Kembali ke halaman masuk
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
                 </button>
+            </div>
+
+            <input type="hidden" id="fpToken" value="{{ csrf_token() }}">
+
+            {{-- ===== LANGKAH 1: EMAIL ===== --}}
+            <div data-fp-langkah="email">
+                <h3 id="forgotModalTitle" class="font-heading text-xl sm:text-[22px] font-extrabold text-[#0F172A] tracking-tight mt-5">Lupa password?</h3>
+                <p class="text-xs sm:text-[13px] text-slate-500 mt-2 leading-relaxed">
+                    Masukkan email akun Anda. Kami akan mengirim kode OTP 6 digit ke email tersebut.
+                </p>
+
+                <div class="mt-5">
+                    <label for="fpEmail" class="block text-xs font-semibold text-slate-700 mb-1.5">Email akun</label>
+                    <input id="fpEmail" type="email" placeholder="nama@email.com" autocomplete="email"
+                           class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-[#0047AB] focus:ring-3 focus:ring-[#0047AB]/15 bg-white text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none transition">
+                </div>
+
+                <div class="bg-[#EDF4FC]/80 rounded-xl px-4 py-3 mt-4 flex items-start gap-2.5 text-[#0047AB]">
+                    <svg class="w-4 h-4 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+                    <p class="text-[11px] sm:text-xs leading-relaxed">
+                        Tidak punya akses ke email tersebut?
+                        <a href="#" onclick="bukaTiket(event)" class="font-bold underline hover:text-blue-900">Hubungi admin sekolah</a>.
+                    </p>
+                </div>
+            </div>
+
+            {{-- ===== LANGKAH 2: KODE OTP ===== --}}
+            <div data-fp-langkah="otp" class="hidden">
+                <h3 class="font-heading text-xl sm:text-[22px] font-extrabold text-[#0F172A] tracking-tight mt-5">Masukkan kode OTP</h3>
+                <p class="text-xs sm:text-[13px] text-slate-500 mt-2 leading-relaxed">
+                    Jika akunnya terdaftar, kode 6 digit sudah dikirim ke <span id="fpEmailTampil" class="font-bold text-slate-800 break-all"></span>.
+                    Periksa kotak masuk dan folder spam. Kode berlaku {{ config('sekolah.otp_menit', 15) }} menit.
+                </p>
+
+                <div class="mt-5">
+                    <label for="fpKode" class="block text-xs font-semibold text-slate-700 mb-1.5">Kode OTP</label>
+                    <input id="fpKode" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="••••••"
+                           class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-[#0047AB] focus:ring-3 focus:ring-[#0047AB]/15 bg-white text-center text-xl font-bold tracking-[0.5em] text-slate-800 placeholder:text-slate-300 focus:outline-none transition">
+                </div>
+
+                <div class="flex items-center justify-between mt-3 text-xs">
+                    <button type="button" id="fpKembaliEmail" class="font-semibold text-slate-500 hover:text-slate-800 cursor-pointer">Ganti email</button>
+                    <button type="button" id="fpKirimUlang" class="font-semibold text-[#0047AB] hover:underline disabled:text-slate-400 disabled:no-underline disabled:cursor-not-allowed cursor-pointer">Kirim ulang kode</button>
+                </div>
+            </div>
+
+            {{-- ===== LANGKAH 3: PASSWORD BARU ===== --}}
+            <div data-fp-langkah="baru" class="hidden">
+                <h3 class="font-heading text-xl sm:text-[22px] font-extrabold text-[#0F172A] tracking-tight mt-5">Buat password baru</h3>
+                <p class="text-xs sm:text-[13px] text-slate-500 mt-2 leading-relaxed">Kode terverifikasi. Password minimal 8 karakter.</p>
+
+                <div class="mt-5 space-y-4">
+                    <div>
+                        <label for="fpPassBaru" class="block text-xs font-semibold text-slate-700 mb-1.5">Password baru</label>
+                        <input id="fpPassBaru" type="password" autocomplete="new-password" minlength="8"
+                               class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-[#0047AB] focus:ring-3 focus:ring-[#0047AB]/15 bg-white text-sm text-slate-800 focus:outline-none transition">
+                    </div>
+                    <div>
+                        <label for="fpPassUlang" class="block text-xs font-semibold text-slate-700 mb-1.5">Konfirmasi password</label>
+                        <input id="fpPassUlang" type="password" autocomplete="new-password" minlength="8"
+                               class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-[#0047AB] focus:ring-3 focus:ring-[#0047AB]/15 bg-white text-sm text-slate-800 focus:outline-none transition">
+                    </div>
+                </div>
+            </div>
+
+            {{-- ===== LANGKAH 4: SELESAI ===== --}}
+            <div data-fp-langkah="selesai" class="hidden">
+                <h3 class="font-heading text-xl sm:text-[22px] font-extrabold text-[#0F172A] tracking-tight mt-5">Password berhasil diubah</h3>
+                <p class="text-xs sm:text-[13px] text-slate-500 mt-2.5 leading-relaxed">Silakan masuk dengan password baru Anda.</p>
+            </div>
+
+            {{-- Peringatan (mis. email belum aktif di server) --}}
+            <div id="fpInfo" role="status" class="hidden mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-semibold leading-relaxed text-amber-800"></div>
+
+            {{-- Pesan galat --}}
+            <div id="fpGalat" role="alert" class="hidden mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold leading-relaxed text-red-700"></div>
+
+            {{-- Tombol aksi --}}
+            <div class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2.5 pt-6">
+                <button type="button" id="fpBatal" onclick="closeModal('forgotPasswordModal')"
+                        class="sm:w-32 py-3 px-4 rounded-xl bg-[#EDF4FC] hover:bg-blue-100/80 text-[#0047AB] font-semibold text-xs sm:text-sm transition cursor-pointer">Batal</button>
+                <button type="button" id="fpLanjut"
+                        class="flex-1 py-3 px-5 rounded-xl bg-[#0047AB] hover:bg-blue-800 active:scale-[0.99] disabled:opacity-60 disabled:cursor-wait text-white font-semibold text-xs sm:text-sm shadow-sm shadow-blue-900/15 transition cursor-pointer">Kirim kode OTP</button>
             </div>
         </div>
     </div>
@@ -470,6 +432,9 @@
         </div>
     </div>
 
+    {{-- ==================== POP-UP 3: TIKET BANTUAN ==================== --}}
+    @include('partials.modal-tiket', ['tiketTujuan' => 'admin sekolah', 'tiketUser' => null])
+
     <script>
         function togglePassword() {
             const passwordInput = document.getElementById('password');
@@ -487,31 +452,18 @@
                 return;
             }
             event.preventDefault();
-            openModal('forgotPasswordModal', true);
+            forgot.mulai();
+            openModal('forgotPasswordModal');
+            setTimeout(() => document.getElementById('fpEmail').focus(), 50);
         }
 
-        function openModal(id, isForgot = false) {
+        function openModal(id) {
             const modal = document.getElementById(id);
             if (!modal) return;
-
-            if (isForgot) {
-                document.getElementById('forgotFormState').classList.remove('hidden');
-                document.getElementById('forgotSuccessState').classList.add('hidden');
-
-                const loginEmail = document.getElementById('email').value.trim();
-                const resetInput = document.getElementById('reset_email');
-                if (loginEmail && !resetInput.value) {
-                    resetInput.value = loginEmail;
-                }
-            }
 
             modal.classList.remove('hidden');
             modal.classList.add('flex');
             document.body.classList.add('overflow-hidden');
-
-            if (isForgot) {
-                setTimeout(() => document.getElementById('reset_email').focus(), 50);
-            }
         }
 
         function closeModal(id) {
@@ -529,16 +481,147 @@
             }
         }
 
-        function handleForgotPasswordSubmit(event) {
-            const form = event.currentTarget;
-            if (form.dataset.demo === '1') {
-                event.preventDefault();
-                const emailVal = document.getElementById('reset_email').value.trim();
-                document.getElementById('resetEmailPreview').textContent = emailVal;
-                document.getElementById('forgotFormState').classList.add('hidden');
-                document.getElementById('forgotSuccessState').classList.remove('hidden');
+        // ---- Lupa password: email -> kode OTP -> password baru -> selesai ----
+        const forgot = (function () {
+            const $ = (id) => document.getElementById(id);
+            const URL_EMAIL = @json(route('password.email'));
+            const URL_OTP = @json(route('password.otp.verify'));
+            const URL_BARU = @json(route('password.update'));
+            const TOMBOL = { email: 'Kirim kode OTP', otp: 'Verifikasi', baru: 'Simpan password', selesai: 'Masuk sekarang' };
+
+            let langkah = 'email';
+            let email = '';
+            let sibuk = false;
+            let jeda = null;
+
+            function galat(pesan) {
+                const g = $('fpGalat');
+                g.textContent = pesan || '';
+                g.classList.toggle('hidden', !pesan);
             }
-        }
+
+            function info(pesan) {
+                const i = $('fpInfo');
+                i.textContent = pesan || '';
+                i.classList.toggle('hidden', !pesan);
+            }
+
+            function tampil(nama) {
+                langkah = nama;
+                galat(null);
+                info(null);
+                document.querySelectorAll('[data-fp-langkah]').forEach((el) => el.classList.toggle('hidden', el.dataset.fpLangkah !== nama));
+                document.querySelectorAll('[data-fp-ikon]').forEach((el) => el.classList.toggle('hidden', el.dataset.fpIkon !== nama));
+                $('fpIkon').className = 'w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 '
+                    + (nama === 'selesai' ? 'bg-emerald-50 text-emerald-600' : 'bg-[#EDF4FC] text-[#0047AB]');
+                $('fpLanjut').textContent = TOMBOL[nama];
+                $('fpBatal').classList.toggle('hidden', nama === 'selesai');
+            }
+
+            async function kirim(url, data) {
+                const fd = new FormData();
+                Object.keys(data).forEach((k) => fd.append(k, data[k]));
+                let res;
+                try {
+                    res = await fetch(url, {
+                        method: 'POST', body: fd, credentials: 'same-origin',
+                        headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': $('fpToken').value },
+                    });
+                } catch (e) {
+                    throw new Error('Tidak dapat terhubung ke server. Periksa koneksi Anda, lalu coba lagi.');
+                }
+                let d = null;
+                try { d = await res.json(); } catch (e) { /* bukan JSON */ }
+                if (!res.ok) {
+                    let pesan = d && d.errors ? Object.values(d.errors)[0][0] : (d && d.message);
+                    if (res.status === 419) pesan = 'Sesi halaman habis. Muat ulang halaman, lalu coba lagi.';
+                    if (res.status === 429) pesan = 'Terlalu banyak percobaan. Tunggu sebentar, lalu coba lagi.';
+                    throw new Error(pesan || 'Terjadi kesalahan. Silakan coba lagi.');
+                }
+                return d;
+            }
+
+            function mulaiJeda() {
+                const tombol = $('fpKirimUlang');
+                let sisa = 60;
+                clearInterval(jeda);
+                tombol.disabled = true;
+                tombol.textContent = 'Kirim ulang (' + sisa + ')';
+                jeda = setInterval(() => {
+                    sisa--;
+                    if (sisa <= 0) { clearInterval(jeda); tombol.disabled = false; tombol.textContent = 'Kirim ulang kode'; return; }
+                    tombol.textContent = 'Kirim ulang (' + sisa + ')';
+                }, 1000);
+            }
+
+            async function kirimKode(ulang) {
+                const d = await kirim(URL_EMAIL, { email: email });
+                $('fpEmailTampil').textContent = d.email || email;
+                if (!ulang) { $('fpKode').value = ''; tampil('otp'); setTimeout(() => $('fpKode').focus(), 50); }
+                info(d.peringatan);
+                mulaiJeda();
+            }
+
+            async function lanjut() {
+                if (sibuk) return;
+                galat(null);
+
+                if (langkah === 'selesai') {
+                    closeModal('forgotPasswordModal');
+                    const login = document.getElementById('email');
+                    if (login) { login.value = email; document.getElementById('password').focus(); }
+                    return;
+                }
+
+                const tombol = $('fpLanjut');
+                const label = tombol.textContent;
+                sibuk = true;
+                tombol.disabled = true;
+                tombol.textContent = 'Memproses…';
+
+                try {
+                    if (langkah === 'email') {
+                        email = $('fpEmail').value.trim().toLowerCase();
+                        if (!email) throw new Error('Email wajib diisi.');
+                        await kirimKode(false);
+                    } else if (langkah === 'otp') {
+                        await kirim(URL_OTP, { email: email, kode: $('fpKode').value.trim() });
+                        $('fpPassBaru').value = ''; $('fpPassUlang').value = '';
+                        tampil('baru');
+                        setTimeout(() => $('fpPassBaru').focus(), 50);
+                    } else if (langkah === 'baru') {
+                        await kirim(URL_BARU, { password: $('fpPassBaru').value, password_confirmation: $('fpPassUlang').value });
+                        tampil('selesai');
+                    }
+                } catch (e) {
+                    galat(e.message);
+                } finally {
+                    sibuk = false;
+                    tombol.disabled = false;
+                    if (!tombol.textContent || tombol.textContent === 'Memproses…') tombol.textContent = TOMBOL[langkah] || label;
+                }
+            }
+
+            $('fpLanjut').addEventListener('click', lanjut);
+            ['fpEmail', 'fpKode', 'fpPassBaru', 'fpPassUlang'].forEach((id) =>
+                $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); lanjut(); } }));
+            $('fpKode').addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); });
+            $('fpKembaliEmail').addEventListener('click', () => tampil('email'));
+            $('fpKirimUlang').addEventListener('click', async () => {
+                if (sibuk) return;
+                galat(null);
+                try { sibuk = true; await kirimKode(true); } catch (e) { galat(e.message); } finally { sibuk = false; }
+            });
+
+            return {
+                mulai() {
+                    clearInterval(jeda);
+                    const dariLogin = document.getElementById('email').value.trim();
+                    if (dariLogin && !$('fpEmail').value) $('fpEmail').value = dariLogin;
+                    tampil('email');
+                },
+            };
+        })();
 
         document.addEventListener('keydown', function (event) {
             if (event.key === 'Escape') {

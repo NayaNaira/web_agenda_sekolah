@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\ResourceController;
 use App\Http\Controllers\Auth\GoogleLoginController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\LupaPasswordController;
+use App\Http\Controllers\TiketBantuanController;
 use App\Http\Controllers\Guru\GuruPengajarController;
 use App\Http\Controllers\KepalaSekolah\KepalaSekolahController;
 use App\Http\Controllers\PerwakilanKelas\PerwakilanKelasController;
@@ -22,6 +23,11 @@ Route::get('/', function () {
     return redirect()->route($pengguna ? Panel::home($pengguna) : 'login');
 });
 
+// Tiket bantuan: tamu (halaman login) -> Admin sekolah; Admin (panel) -> Super Admin.
+Route::post('/tiket-bantuan', [TiketBantuanController::class, 'store'])
+    ->middleware('throttle:5,1,tiket')
+    ->name('tiket.store');
+
 // Autentikasi
 Route::middleware('guest')->group(function () {
 
@@ -29,16 +35,16 @@ Route::middleware('guest')->group(function () {
         ->name('login');
 
     Route::post('/login', [LoginController::class, 'store'])
-        ->middleware('throttle:10,1')
+        ->middleware('throttle:10,1,login')
         ->name('login.store');
 
     // Lupa password: kode OTP dikirim ke email Super Admin.
     Route::get('/lupa-password', [LupaPasswordController::class, 'request'])->name('password.request');
     Route::post('/lupa-password', [LupaPasswordController::class, 'kirim'])
-        ->middleware('throttle:5,1')->name('password.email');
+        ->middleware('throttle:5,1,lupa-kirim')->name('password.email');
     Route::get('/lupa-password/otp', [LupaPasswordController::class, 'formOtp'])->name('password.otp');
     Route::post('/lupa-password/otp', [LupaPasswordController::class, 'periksaOtp'])
-        ->middleware('throttle:10,1')->name('password.otp.verify');
+        ->middleware('throttle:10,1,lupa-otp')->name('password.otp.verify');
     Route::get('/lupa-password/baru', [LupaPasswordController::class, 'formReset'])->name('password.reset');
     Route::post('/lupa-password/baru', [LupaPasswordController::class, 'perbarui'])->name('password.update');
 

@@ -8,8 +8,8 @@ use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 
 /**
- * Kode OTP reset password. Dikirim ke email SEMUA Super Admin aktif, bukan ke
- * pemilik akun; Super Admin meneruskan kodenya kepada pemilik akun yang meminta.
+ * Kode OTP reset password. Dikirim ke email akun yang meminta reset (email yang ditulis
+ * di pop-up lupa password).
  */
 class OtpResetPasswordMail extends Mailable
 {
@@ -22,7 +22,7 @@ class OtpResetPasswordMail extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: 'Kode OTP reset password — ' . $this->pemohon->nama_lengkap);
+        return new Envelope(subject: 'Kode OTP reset password E-Agenda');
     }
 
     public function content(): Content
