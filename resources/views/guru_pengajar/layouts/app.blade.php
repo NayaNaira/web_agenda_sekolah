@@ -262,7 +262,7 @@ const AGENDA_URL = "{{ url('/guru/agenda') }}";
         {{-- Footer Sidebar --}}
         <div class="p-4 space-y-3">
 
-            <div class="bg-[#F4F7FB] rounded-2xl p-3.5 flex items-center gap-3">
+            <button type="button" onclick="bukaTiket(event)" class="w-full text-left bg-[#F4F7FB] hover:bg-[#EAF1FB] rounded-2xl p-3.5 flex items-center gap-3 transition cursor-pointer">
 
                 <div class="w-7 h-7 rounded-full border-2 border-[#0066FF] text-[#0066FF] flex items-center justify-center shrink-0 text-xs font-extrabold">
                     ?
@@ -278,7 +278,7 @@ const AGENDA_URL = "{{ url('/guru/agenda') }}";
                     </p>
                 </div>
 
-            </div>
+            </button>
 
             {{-- Logout (otomatis POST jika route logout ada, fallback aman ke halaman login) --}}
             <form id="guruLogoutForm" action="{{ $logoutAction }}" method="{{ $hasLogoutRoute ? 'POST' : 'GET' }}">
@@ -1349,5 +1349,7 @@ const AGENDA_URL = "{{ url('/guru/agenda') }}";
     });
 </script>
 
+    {{-- Pop-up tiket: guru/kepala sekolah/siswa menghubungi ADMIN sekolah (bukan Super Admin). --}}
+    @include('partials.modal-tiket', ['tiketTujuan' => 'admin sekolah', 'tiketUser' => auth()->user()])
 </body>
 </html>

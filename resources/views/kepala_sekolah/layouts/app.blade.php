@@ -121,7 +121,7 @@
 
             {{-- Footer Sidebar --}}
             <div class="p-3.5 space-y-2">
-                <div class="bg-[#F8FAFC] rounded-xl p-3 flex items-center gap-2.5">
+                <button type="button" onclick="bukaTiket(event)" class="w-full text-left bg-[#F8FAFC] hover:bg-[#EDF4FC] rounded-xl p-3 flex items-center gap-2.5 transition cursor-pointer">
                     <span class="w-7 h-7 rounded-full bg-[#EDF4FC] text-[#0066FF] flex items-center justify-center shrink-0">
                         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <circle cx="12" cy="12" r="10"/>
@@ -133,7 +133,7 @@
                         <p class="text-[11px] font-bold text-slate-700">Butuh bantuan?</p>
                         <p class="text-[10px] text-slate-400">Hubungi admin sekolah</p>
                     </div>
-                </div>
+                </button>
 
                 <a
                     href="#" onclick="event.preventDefault(); document.getElementById('logoutForm').submit();"
@@ -216,5 +216,7 @@
             overlay.classList.toggle('hidden');
         }
     </script>
+    {{-- Pop-up tiket: guru/kepala sekolah/siswa menghubungi ADMIN sekolah (bukan Super Admin). --}}
+    @include('partials.modal-tiket', ['tiketTujuan' => 'admin sekolah', 'tiketUser' => auth()->user()])
 </body>
 </html>
