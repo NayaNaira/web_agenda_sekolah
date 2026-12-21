@@ -1,4 +1,4 @@
-@extends('ketua_kelas.layouts.app')
+ @extends('ketua_kelas.layouts.app')
 
 @section('title', 'Jadwal & Agenda Kelas')
 
@@ -66,7 +66,11 @@
                         onchange="handleKelasFilter()"
                         aria-label="Filter bulan"
                         class="w-full sm:w-auto appearance-none bg-[#EDF4FC] hover:bg-blue-100/70 text-[#0052CC] font-semibold text-xs sm:text-sm rounded-xl pl-4 pr-9 py-2.5 focus:outline-none cursor-pointer transition"
-                    ><option value="">Semua bulan</option>@foreach ($daftarBulan as $b)<option value="{{ $b }}" @selected($loop->first)>{{ $b }}</option>@endforeach
+                    >
+                        <option value="">Semua bulan</option>
+                        @foreach ($daftarBulan as $b)
+                            <option value="{{ $b }}" @selected($loop->first)>{{ $b }}</option>
+                        @endforeach
                     </select>
                     <svg class="w-3 h-3 text-[#0052CC] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="currentColor">
                         <path d="M7 10l5 5 5-5z"/>
@@ -112,7 +116,7 @@
         Data tahun ajaran 2026/2027 &middot; Semester Ganjil
     </p>
 
-    {{-- ==================== MODAL DETAIL AGENDA KELAS (IKON MATA) ==================== --}}
+    {{-- ==================== MODAL DETAIL AGENDA KELAS ==================== --}}
     <div
         id="viewKelasAgendaModal"
         onclick="handleBackdropClick(event, 'viewKelasAgendaModal')"
@@ -146,6 +150,19 @@
                     <p class="text-[11px] font-semibold text-slate-400">Materi Pembelajaran</p>
                     <p id="modalKelasMateri" class="font-medium text-slate-700 mt-1 leading-relaxed">-</p>
                 </div>
+
+                {{-- Lampiran Materi --}}
+                <div class="sm:col-span-2 bg-[#F8FAFC] rounded-xl p-3.5">
+                    <p class="text-[11px] font-semibold text-slate-400 mb-2">
+                        Lampiran Materi
+                    </p>
+
+                    <div id="modalKelasLampiran" class="space-y-2">
+                        <p class="text-xs text-slate-400">
+                            Tidak ada file lampiran.
+                        </p>
+                    </div>
+                </div>
             </div>
 
             <div class="flex justify-end">
@@ -171,6 +188,7 @@
             if (status === 'Tersimpan') {
                 return `<span class="inline-flex items-center justify-center min-w-[82px] px-3 py-1 rounded-lg text-[11px] font-bold bg-[#ECFDF5] text-[#10B981]">Tersimpan</span>`;
             }
+
             return '';
         }
 
@@ -195,12 +213,15 @@
                     item.guru.toLowerCase().includes(keyword) ||
                     item.materi.toLowerCase().includes(keyword) ||
                     item.status.toLowerCase().includes(keyword);
+
                 const matchMonth = !monthFilter || item.bulan === monthFilter;
+
                 return matchKeyword && matchMonth;
             });
 
             const totalFiltered = filtered.length;
             const totalPages = Math.max(1, Math.ceil(totalFiltered / rowsPerKelasPage));
+
             if (currentKelasPage > totalPages) currentKelasPage = totalPages;
             if (currentKelasPage < 1) currentKelasPage = 1;
 
@@ -208,6 +229,7 @@
             const visibleSlice = filtered.slice(startIndex, startIndex + rowsPerKelasPage);
 
             const tbody = document.getElementById('kelasScheduleTableBody');
+
             if (visibleSlice.length === 0) {
                 tbody.innerHTML = `
                     <tr>
@@ -256,6 +278,7 @@
 
         function renderKelasPagination(totalPages) {
             const container = document.getElementById('kelasPaginationControls');
+
             const prevDisabled = currentKelasPage === 1;
             const nextDisabled = currentKelasPage === totalPages;
 
@@ -292,11 +315,50 @@
             const item = kelasSchedules.find(r => r.id === id);
             if (!item) return;
 
-            document.getElementById('modalKelasSub').textContent = `${item.hariJam} · ${KELAS_NAMA}`;
+            document.getElementById('modalKelasSub').textContent =
+                `${item.hariJam} · ${KELAS_NAMA}`;
+
             document.getElementById('modalKelasMapel').textContent = item.mapel;
             document.getElementById('modalKelasGuru').textContent = item.guru;
             document.getElementById('modalKelasMateri').textContent = item.materi;
-            document.getElementById('modalKelasStatusBadge').innerHTML = getKelasBadgeHtml(item.status);
+
+            document.getElementById('modalKelasStatusBadge').innerHTML =
+                getKelasBadgeHtml(item.status);
+
+            // Menampilkan daftar lampiran materi.
+            const container = document.getElementById('modalKelasLampiran');
+            container.replaceChildren();
+
+            const lampiran = item.lampiran || [];
+
+            if (lampiran.length === 0) {
+                const pesan = document.createElement('p');
+                pesan.className = 'text-xs text-slate-400';
+                pesan.textContent = 'Tidak ada file lampiran.';
+                container.appendChild(pesan);
+            } else {
+                lampiran.forEach(file => {
+                    const baris = document.createElement('div');
+                    baris.className =
+                        'flex items-center justify-between gap-3 bg-white border border-slate-200 rounded-lg p-3';
+
+                    const nama = document.createElement('span');
+                    nama.className =
+                        'text-xs font-medium text-slate-700 break-all';
+                    nama.textContent = file.nama;
+
+                    const tombol = document.createElement('a');
+                    tombol.href = file.url;
+                    tombol.className =
+                        'shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-blue-50 text-[#0066FF] hover:bg-blue-100 text-xs font-semibold transition';
+                    tombol.textContent = 'Unduh';
+
+                    baris.appendChild(nama);
+                    baris.appendChild(tombol);
+
+                    container.appendChild(baris);
+                });
+            }
 
             const modal = document.getElementById('viewKelasAgendaModal');
             modal.classList.remove('hidden');

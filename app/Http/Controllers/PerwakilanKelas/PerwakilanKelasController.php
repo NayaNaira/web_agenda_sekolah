@@ -8,6 +8,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use App\Models\Agenda;
+use Illuminate\Support\Facades\Storage;
 
 class PerwakilanKelasController extends Controller
 {
@@ -56,25 +58,69 @@ class PerwakilanKelasController extends Controller
         return response()->json(['success' => true], 201);
     }
 
-    public function jadwal(Request $r)
-    {
-        $c = $this->konteks(today()->toDateString());
-        $mulai = now()->startOfMonth()->subMonths(2);
-        $rows = DB::table('agenda as a')->join('jadwal_pelajaran as jp', 'jp.id_jadwal', '=', 'a.id_jadwal')
-            ->join('mata_pelajaran as mp', 'mp.id_mapel', '=', 'jp.id_mapel')->join('guru as g', 'g.id_guru', '=', 'jp.id_guru')
-            ->where('jp.id_kelas', $c['kelas']->id_kelas)->whereDate('a.tanggal', '>=', $mulai)
-            ->orderByDesc('a.tanggal')->orderBy('jp.jam_ke_mulai')
-            ->select('a.id_agenda', 'a.tanggal', 'a.materi', 'a.status', 'jp.jam_ke_mulai', 'jp.jam_ke_selesai', 'mp.nama_mapel', 'g.nama_guru')->get()
-            ->map(function ($x) {
-                $t = Carbon::parse($x->tanggal)->locale('id');
+    
+public function jadwal(Request $r)
+{
+    $c = $this->konteks(today()->toDateString());
+    $mulai = now()->startOfMonth()->subMonths(2);
 
-                return ['id' => $x->id_agenda, 'hariJam' => $t->translatedFormat('l, d M') . " · {$x->jam_ke_mulai}–{$x->jam_ke_selesai}",
-                    'mapel' => $x->nama_mapel, 'guru' => $x->nama_guru, 'materi' => $x->materi ?: '-',
-                    'status' => $x->status === 'Sudah Diisi' ? 'Tersimpan' : '', 'bulan' => $t->translatedFormat('F Y')];
-            })->values();
+    $agendaRows = DB::table('agenda as a')
+        ->join('jadwal_pelajaran as jp', 'jp.id_jadwal', '=', 'a.id_jadwal')
+        ->join('mata_pelajaran as mp', 'mp.id_mapel', '=', 'jp.id_mapel')
+        ->join('guru as g', 'g.id_guru', '=', 'jp.id_guru')
+        ->where('jp.id_kelas', $c['kelas']->id_kelas)
+        ->whereDate('a.tanggal', '>=', $mulai)
+        ->where('a.status', '!=', 'Draf')
+        ->orderByDesc('a.tanggal')
+        ->orderBy('jp.jam_ke_mulai')
+        ->select(
+            'a.id_agenda',
+            'a.tanggal',
+            'a.materi',
+            'a.status',
+            'jp.jam_ke_mulai',
+            'jp.jam_ke_selesai',
+            'mp.nama_mapel',
+            'g.nama_guru'
+        )
+        ->get();
 
-        return view('ketua_kelas.jadwal', $c + ['rows' => $rows, 'daftarBulan' => $this->bulan()]);
-    }
+    $lampiranByAgenda = DB::table('lampiran_agenda')
+        ->whereIn('id_agenda', $agendaRows->pluck('id_agenda'))
+        ->get(['id_lampiran', 'id_agenda', 'nama_berkas'])
+        ->groupBy('id_agenda');
+
+    $rows = $agendaRows->map(function ($x) use ($lampiranByAgenda) {
+        $t = Carbon::parse($x->tanggal)->locale('id');
+
+        $lampiran = ($lampiranByAgenda->get($x->id_agenda) ?? collect())
+            ->map(fn ($file) => [
+                'nama' => $file->nama_berkas,
+                'url' => route('kelas.lampiran.download', [
+                    'id' => $x->id_agenda,
+                    'idLampiran' => $file->id_lampiran,
+                ]),
+            ])
+            ->values();
+
+        return [
+            'id' => $x->id_agenda,
+            'hariJam' => $t->translatedFormat('l, d M') . " · {$x->jam_ke_mulai}–{$x->jam_ke_selesai}",
+            'mapel' => $x->nama_mapel,
+            'guru' => $x->nama_guru,
+            'materi' => $x->materi ?: '-',
+            'status' => $x->status === 'Sudah Diisi' ? 'Tersimpan' : '',
+            'bulan' => $t->translatedFormat('F Y'),
+            'lampiran' => $lampiran,
+        ];
+    })->values();
+
+    return view('ketua_kelas.jadwal', $c + [
+        'rows' => $rows,
+        'daftarBulan' => $this->bulan(),
+    ]);
+}
+
 
     public function presensi()
     {
@@ -157,6 +203,45 @@ class PerwakilanKelasController extends Controller
     }
 
     // ---------- helper ----------
+
+    public function unduhLampiran(int $id, int $idLampiran)
+{
+    // Cari agenda beserta jadwal dan kelasnya.
+    $agenda = Agenda::with('jadwal')
+        ->where('id_agenda', $id)
+        ->firstOrFail();
+
+    // Pastikan akun ini memang perwakilan kelas pada tanggal agenda.
+    $c = $this->konteks($agenda->tanggal->toDateString());
+
+    abort_unless(
+        $agenda->jadwal &&
+        $agenda->jadwal->id_kelas == $c['kelas']->id_kelas,
+        403,
+        'Kamu tidak memiliki akses ke materi kelas ini.'
+    );
+
+    // Agenda draf tidak boleh diakses.
+    abort_if($agenda->status === 'Draf', 404);
+
+    // Lampiran harus benar-benar milik agenda tersebut.
+    $lampiran = $agenda->lampiran()
+        ->where('id_lampiran', $idLampiran)
+        ->firstOrFail();
+
+    $disk = Storage::disk('local');
+
+    abort_unless(
+        $disk->exists($lampiran->path_berkas),
+        404,
+        'File materi tidak ditemukan.'
+    );
+
+    return $disk->download(
+        $lampiran->path_berkas,
+        $lampiran->nama_berkas
+    );
+}
 
     private function bulan(): array
     {
