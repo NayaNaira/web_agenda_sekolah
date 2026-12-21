@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Masuk — E-Agenda Sekolah</title>
 
+    @include('partials.favicon')
+
     {{-- Google Fonts: Plus Jakarta Sans (Judul) & Inter (Isi) --}}
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,8 +14,134 @@
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
-    {{-- Animasi Halus Ringan untuk Pop-up Modal --}}
+    {{-- Kunci 1 Layar Tanpa Scroll + Efek Visual Panel Kiri & Animasi Halus --}}
     <style>
+        html, body {
+            height: 100vh;
+            height: 100dvh;
+            margin: 0;
+            overflow: hidden;
+        }
+        .login-shell {
+            height: 100vh;
+            height: 100dvh;
+            overflow: hidden;
+        }
+        .login-photo-img {
+            transform: scale(1.16);
+            filter: contrast(1.12) saturate(1.15);
+        }
+        .login-photo-overlay {
+            background:
+                radial-gradient(circle at 82% 18%, rgba(56, 189, 248, 0.28) 0%, transparent 42%),
+                radial-gradient(circle at 12% 88%, rgba(37, 99, 235, 0.35) 0%, transparent 48%),
+                linear-gradient(155deg, rgba(6, 26, 61, 0.90) 0%, rgba(0, 56, 138, 0.68) 48%, rgba(5, 22, 52, 0.94) 100%);
+        }
+        .login-dot-grid {
+            background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px);
+            background-size: 22px 22px;
+            -webkit-mask-image: radial-gradient(ellipse at top right, black 20%, transparent 72%);
+            mask-image: radial-gradient(ellipse at top right, black 20%, transparent 72%);
+        }
+        .login-right-bg {
+            background:
+                radial-gradient(circle at 95% 5%, rgba(0, 71, 171, 0.05) 0%, transparent 38%),
+                radial-gradient(circle at 5% 95%, rgba(56, 189, 248, 0.05) 0%, transparent 40%),
+                #FFFFFF;
+        }
+        .accent-gradient-text {
+            background: linear-gradient(90deg, #93C5FD 0%, #38BDF8 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .glass-pill {
+            background: rgba(255, 255, 255, 0.11);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            -webkit-backdrop-filter: blur(10px);
+            backdrop-filter: blur(10px);
+        }
+        .glass-preview {
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.06) 100%);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            -webkit-backdrop-filter: blur(14px);
+            backdrop-filter: blur(14px);
+            box-shadow: 0 24px 50px -16px rgba(2, 12, 32, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+            animation: gentleFloat 6s ease-in-out infinite;
+        }
+        .glass-row {
+            background: rgba(7, 25, 58, 0.42);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+        .btn-primary-gradient {
+            background: linear-gradient(135deg, #0047AB 0%, #0A5FD4 100%);
+            box-shadow: 0 10px 22px -8px rgba(0, 71, 171, 0.52);
+        }
+        .btn-primary-gradient:hover {
+            background: linear-gradient(135deg, #003C91 0%, #0047AB 100%);
+        }
+        .login-panel-left {
+            padding-top: clamp(14px, 2.4vh, 40px);
+            padding-bottom: clamp(12px, 2vh, 34px);
+            padding-top: clamp(14px, 2.4dvh, 40px);
+            padding-bottom: clamp(12px, 2dvh, 34px);
+        }
+        .login-panel-right {
+            padding-top: clamp(14px, 2.4vh, 40px);
+            padding-bottom: clamp(10px, 1.8vh, 34px);
+            padding-top: clamp(14px, 2.4dvh, 40px);
+            padding-bottom: clamp(10px, 1.8dvh, 34px);
+        }
+        .login-form-gap {
+            display: flex;
+            flex-direction: column;
+            gap: clamp(0.45rem, 1.35vh, 1rem);
+            gap: clamp(0.45rem, 1.35dvh, 1rem);
+        }
+        .login-input {
+            padding-top: clamp(0.48rem, 1.25vh, 0.82rem);
+            padding-bottom: clamp(0.48rem, 1.25vh, 0.82rem);
+            padding-top: clamp(0.48rem, 1.25dvh, 0.82rem);
+            padding-bottom: clamp(0.48rem, 1.25dvh, 0.82rem);
+        }
+        .login-btn {
+            padding-top: clamp(0.55rem, 1.35vh, 0.84rem);
+            padding-bottom: clamp(0.55rem, 1.35vh, 0.84rem);
+            padding-top: clamp(0.55rem, 1.35dvh, 0.84rem);
+            padding-bottom: clamp(0.55rem, 1.35dvh, 0.84rem);
+        }
+        .login-divider {
+            margin-top: clamp(0.55rem, 1.55vh, 1.2rem);
+            margin-bottom: clamp(0.55rem, 1.55vh, 1.2rem);
+            margin-top: clamp(0.55rem, 1.55dvh, 1.2rem);
+            margin-bottom: clamp(0.55rem, 1.55dvh, 1.2rem);
+        }
+        @media (min-width: 1024px) {
+            .login-panel-left,
+            .login-panel-right {
+                padding-top: clamp(18px, 3.2vh, 46px);
+                padding-bottom: clamp(16px, 2.8vh, 40px);
+                padding-top: clamp(18px, 3.2dvh, 46px);
+                padding-bottom: clamp(16px, 2.8dvh, 40px);
+            }
+            .login-left-title {
+                font-size: clamp(1.7rem, 4.4vh, 2.8rem);
+                font-size: clamp(1.7rem, 4.4dvh, 2.8rem);
+            }
+            .login-right-title {
+                font-size: clamp(1.55rem, 4vh, 2.25rem);
+                font-size: clamp(1.55rem, 4dvh, 2.25rem);
+            }
+        }
+        @media (max-height: 620px) {
+            .login-preview-wrap {
+                display: none !important;
+            }
+        }
+        @keyframes gentleFloat {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
         @keyframes modalFadeIn {
             from { opacity: 0; }
             to { opacity: 1; }
@@ -28,141 +156,262 @@
         .animate-modal-card {
             animation: modalScaleIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
+        @media (prefers-reduced-motion: reduce) {
+            .glass-preview {
+                animation: none;
+            }
+        }
     </style>
 </head>
-<body class="min-h-screen bg-white font-sans text-slate-900 antialiased selection:bg-[#0047AB] selection:text-white overflow-x-hidden">
+<body class="bg-white font-sans text-slate-900 antialiased selection:bg-[#0047AB] selection:text-white overflow-hidden">
 
-    <div class="min-h-screen grid grid-cols-1 lg:grid-cols-2">
+    <div class="login-shell flex flex-col lg:grid lg:grid-cols-2">
 
-        {{-- ==================== PANEL KIRI: BRANDING & FOTO GURU ==================== --}}
-        <div class="bg-[#EDF4FC] flex flex-col p-6 sm:p-10 lg:p-12 xl:px-16 xl:py-12">
+        {{-- ==================== PANEL KIRI: HERO SEKOLAH + PREVIEW KACA ==================== --}}
+        <div class="login-panel-left relative shrink-0 bg-[#061A3D] text-white flex flex-col justify-between px-5 sm:px-8 lg:px-11 xl:px-16 overflow-hidden">
 
-            {{-- Header Logo Sekolah --}}
-            <div class="flex items-center gap-3">
-                <div class="text-[#0047AB] shrink-0">
-                    <svg class="w-8 h-8 sm:w-9 sm:h-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
-                        <path d="M6 12v5c3 3 9 3 12 0v-5"/>
-                    </svg>
+            {{-- Background Foto Gerbang Sekolah + Gradasi Navy Sinematik + Dot Grid --}}
+            <div class="absolute inset-0 z-0 pointer-events-none select-none overflow-hidden">
+                <img
+                    src="{{ asset('image/inovasi.png') }}"
+                    alt="Gerbang SMK Inovasi Mandiri"
+                    class="login-photo-img w-full h-full object-cover object-[50%_58%]"
+                >
+                <div class="login-photo-overlay absolute inset-0"></div>
+                <div class="login-dot-grid absolute inset-0"></div>
+            </div>
+
+            {{-- Header Logo Sekolah + Pill Status --}}
+            <div class="relative z-10 shrink-0 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white text-[#0047AB] shadow-lg shadow-slate-950/25 flex items-center justify-center shrink-0">
+                        <svg class="w-5 h-5 sm:w-[22px] sm:h-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+                            <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <span class="block font-heading text-base sm:text-lg lg:text-xl font-extrabold tracking-tight text-white leading-none">E-Agenda</span>
+                        <span class="block text-[9px] sm:text-[10px] font-semibold tracking-[0.14em] text-blue-200 uppercase mt-0.5 lg:mt-1">SMK INOVASI MANDIRI</span>
+                    </div>
                 </div>
-                <div>
-                    <span class="block font-heading text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 leading-none">E-Agenda</span>
-                    <span class="block text-[10px] font-semibold tracking-wider text-slate-500 uppercase mt-1">SMK INOVASI MANDIRI</span>
+
+                <div class="glass-pill hidden sm:inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[10px] font-semibold text-blue-50">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span>Portal Digital</span>
                 </div>
             </div>
 
-            {{-- Konten Utama & Foto Guru (Diberi jarak atas lebih lega dari logo) --}}
-            <div class="mt-12 sm:mt-16 lg:mt-20 mb-8 max-w-lg">
-                {{-- Badge Pill --}}
-                <div class="inline-flex items-center bg-white rounded-full px-3.5 py-1.5 shadow-2xs mb-5">
-                    <span class="text-[10px] sm:text-[11px] font-bold tracking-wider text-[#0047AB] uppercase">
-                        SATU RUANG, SEMUA TERHUBUNG
+            {{-- Konten Utama & Kartu Preview Kaca --}}
+            <div class="relative z-10 mt-3 lg:mt-0 lg:my-auto py-1 lg:py-3 max-w-xl">
+                {{-- Eyebrow Pill --}}
+                <div class="glass-pill inline-flex items-center gap-2 rounded-full px-2.5 py-1 lg:px-3 lg:py-1 mb-2 lg:mb-3.5">
+                    <span class="w-1.5 h-1.5 rounded-full bg-sky-300"></span>
+                    <span class="text-[9px] sm:text-[10px] font-bold tracking-[0.12em] text-sky-100 uppercase">
+                        Sistem Informasi Sekolah
                     </span>
                 </div>
 
-                {{-- Headline (Plus Jakarta Sans) --}}
-                <h1 class="font-heading text-2xl sm:text-4xl xl:text-[42px] font-extrabold text-[#0F172A] leading-[1.15] tracking-tight mb-3.5">
-                    Belajar terarah.<br>
-                    Kehadiran tercatat.
+                {{-- Headline --}}
+                <h1 class="login-left-title font-heading text-xl sm:text-[26px] font-extrabold text-white leading-[1.12] tracking-tight mb-1.5 lg:mb-3">
+                    Kelola agenda,<br>
+                    pantau kehadiran <span class="accent-gradient-text">lebih rapi.</span>
                 </h1>
 
-                {{-- Subheadline (Inter) --}}
-                <p class="text-slate-500 text-xs sm:text-base leading-relaxed mb-6 sm:mb-8">
-                    Dari agenda kelas hingga presensi sekolah,<br class="hidden sm:inline">
-                    lebih mudah dikelola setiap hari.
+                {{-- Subheadline --}}
+                <p class="text-blue-100/85 text-[11px] sm:text-xs lg:text-[14px] leading-snug lg:leading-relaxed max-w-md">
+                    Dari jurnal kelas sampai rekap laporan sekolah, semuanya terhubung cepat dalam satu ruang kerja.
                 </p>
 
-                {{-- Container Foto Karakter Guru --}}
-                <div class="w-full max-w-md rounded-2xl overflow-hidden bg-white p-1.5 sm:p-2 shadow-md ring-1 ring-slate-200/70">
-                    <img> foto...
+                {{-- Kartu Preview UI Kaca (tampil di desktop agar HP tetap 1 layar lega) --}}
+                <div class="login-preview-wrap hidden lg:block relative mt-5 xl:mt-7 max-w-[430px]">
+                    <div class="glass-preview rounded-2xl p-4 xl:p-[18px]">
+                        {{-- Bar Atas Preview --}}
+                        <div class="flex items-center justify-between pb-3 mb-3 border-b border-white/15">
+                            <div class="flex items-center gap-1.5">
+                                <span class="w-2.5 h-2.5 rounded-full bg-rose-400/85"></span>
+                                <span class="w-2.5 h-2.5 rounded-full bg-amber-300/85"></span>
+                                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400/85"></span>
+                                <span class="ml-2 text-[11px] font-semibold text-blue-100/90">Ringkasan Ruang Kerja</span>
+                            </div>
+                            <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-400/15 border border-emerald-300/30 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-200">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                                Terhubung
+                            </span>
+                        </div>
+
+                        {{-- Baris Fitur 1 --}}
+                        <div class="space-y-2">
+                            <div class="glass-row rounded-xl px-3 py-2.5 flex items-center justify-between gap-3">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    <div class="w-8 h-8 rounded-lg bg-sky-400/20 border border-sky-300/25 text-sky-200 flex items-center justify-center shrink-0">
+                                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>
+                                        </svg>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <p class="text-xs font-bold text-white leading-tight truncate">Jurnal Pembelajaran</p>
+                                        <p class="text-[10px] text-blue-100/70 truncate mt-0.5">Materi, jam mengajar &amp; catatan kelas</p>
+                                    </div>
+                                </div>
+                                <span class="shrink-0 rounded-md bg-emerald-400/20 border border-emerald-300/30 px-2 py-0.5 text-[10px] font-semibold text-emerald-200">
+                                    Tersimpan
+                                </span>
+                            </div>
+
+                            {{-- Baris Fitur 2 --}}
+                            <div class="glass-row rounded-xl px-3 py-2.5 flex items-center justify-between gap-3">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    <div class="w-8 h-8 rounded-lg bg-blue-400/25 border border-blue-300/25 text-blue-100 flex items-center justify-center shrink-0">
+                                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                                            <polyline points="22 4 12 14.01 9 11.01"/>
+                                        </svg>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <p class="text-xs font-bold text-white leading-tight truncate">Presensi &amp; Kehadiran</p>
+                                        <p class="text-[10px] text-blue-100/70 truncate mt-0.5">Pantau status guru dan siswa otomatis</p>
+                                    </div>
+                                </div>
+                                <span class="shrink-0 rounded-md bg-sky-400/20 border border-sky-300/30 px-2 py-0.5 text-[10px] font-semibold text-sky-200">
+                                    Real-Time
+                                </span>
+                            </div>
+                        </div>
+
+                        {{-- Strip Modul Bawah --}}
+                        <div class="mt-3 pt-2.5 border-t border-white/15 flex items-center justify-between gap-2 text-[10px] font-medium text-blue-100/85">
+                            <div class="flex items-center gap-1.5">
+                                <span class="px-2 py-0.5 rounded-md bg-white/10">Agenda</span>
+                                <span class="px-2 py-0.5 rounded-md bg-white/10">Presensi</span>
+                                <span class="px-2 py-0.5 rounded-md bg-white/10">Laporan</span>
+                            </div>
+                            <span class="inline-flex items-center gap-1 text-sky-200 font-semibold">
+                                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M3 3v18h18"/>
+                                    <path d="m19 9-5 5-4-4-3 3"/>
+                                </svg>
+                                Siap dipantau
+                            </span>
+                        </div>
+                    </div>
+
+                    {{-- Floating Badge (lapisan kedalaman 3D pada layar lebar) --}}
+                    <div class="hidden xl:flex items-center gap-2 absolute -bottom-3 -right-4 bg-white text-[#0F172A] rounded-xl px-3 py-2 shadow-xl shadow-slate-950/30 border border-slate-100">
+                        <div class="w-6 h-6 rounded-lg bg-[#EDF4FC] text-[#0047AB] flex items-center justify-center shrink-0">
+                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                                <rect width="14" height="20" x="5" y="2" rx="2" ry="2"/>
+                                <path d="M12 18h.01"/>
+                            </svg>
+                        </div>
+                        <span class="text-[11px] font-bold leading-none whitespace-nowrap">Nyaman di HP &amp; Laptop</span>
+                    </div>
                 </div>
             </div>
 
-            {{-- Footer Kiri (Otomatis terdorong ke bawah dengan mt-auto) --}}
-            <div class="mt-auto flex flex-wrap items-center gap-2 sm:gap-3 text-xs pt-4">
-                <span class="font-bold tracking-wider text-[#0047AB] uppercase text-[10px] sm:text-[11px]">TERINTEGRASI</span>
-                <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 text-slate-500 text-[11px] sm:text-xs">
+            {{-- Footer Kiri --}}
+            <div class="relative z-10 shrink-0 mt-2 lg:mt-auto pt-2 border-t border-white/15 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[10px] sm:text-[11px]">
+                <span class="font-bold tracking-[0.1em] text-sky-200 uppercase">Terintegrasi</span>
+                <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-blue-100/80 font-medium">
                     <span>Agenda pembelajaran</span>
-                    <span class="text-slate-300">/</span>
+                    <span class="text-white/30">•</span>
                     <span>Presensi</span>
-                    <span class="text-slate-300">/</span>
+                    <span class="text-white/30">•</span>
                     <span>Laporan sekolah</span>
                 </div>
             </div>
         </div>
 
         {{-- ==================== PANEL KANAN: FORM LOGIN ==================== --}}
-        <div class="bg-white flex flex-col justify-between p-6 sm:p-10 lg:p-12 xl:px-20 xl:py-12">
+        <div class="login-panel-right login-right-bg flex-1 min-h-0 flex flex-col justify-between px-5 sm:px-10 lg:px-12 xl:px-20 overflow-hidden">
 
-            <div class="hidden lg:block"></div>
-
-            {{-- Kontainer Form --}}
-            <div class="w-full max-w-md mx-auto my-auto py-4 lg:py-0">
-                <span class="block text-[10px] sm:text-[11px] font-bold tracking-wider text-[#0047AB] uppercase mb-2.5 sm:mb-3">
-                    PORTAL AKADEMIK SEKOLAH
-                </span>
+            {{-- Kontainer Form (otomatis terpusat di tengah tanpa scroll) --}}
+            <div class="w-full max-w-md mx-auto flex-1 min-h-0 flex flex-col justify-center">
+                <div class="inline-flex items-center gap-1.5 w-fit rounded-full bg-[#EDF4FC] border border-[#0047AB]/10 px-3 py-1 mb-2 lg:mb-3">
+                    <svg class="w-3 h-3 text-[#0047AB]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                        <path d="m9 12 2 2 4-4"/>
+                    </svg>
+                    <span class="text-[9px] sm:text-[10px] font-bold tracking-[0.12em] text-[#0047AB] uppercase">
+                        Portal Akademik Resmi
+                    </span>
+                </div>
 
                 {{-- Judul Form (Plus Jakarta Sans) --}}
-                <h2 class="font-heading text-2xl sm:text-4xl font-extrabold text-[#0F172A] leading-[1.15] tracking-tight mb-2.5 sm:mb-3">
-                    Selamat Datang<br>
+                <h2 class="login-right-title font-heading text-xl sm:text-3xl font-extrabold text-[#0F172A] leading-[1.12] tracking-tight mb-1 lg:mb-2">
+                    Selamat Datang<br class="hidden lg:inline">
                     Kembali!
                 </h2>
 
                 {{-- Deskripsi Form (Inter) --}}
-                <p class="text-slate-500 text-xs sm:text-sm leading-relaxed mb-6 sm:mb-8">
-                    Masuk untuk mengelola data akademik, agenda pembelajaran, dan presensi sekolah dalam satu tempat.
+                <p class="text-slate-500 text-[11px] sm:text-xs lg:text-[13px] leading-snug lg:leading-relaxed mb-2.5 lg:mb-5">
+                    Masuk untuk mencatat agenda, mengelola jadwal, dan memantau kehadiran sekolah.
                 </p>
 
                 @if (session('status'))
-                    <div class="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-700">{{ session('status') }}</div>
+                    <div class="mb-2.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-[11px] leading-snug font-semibold text-emerald-700">{{ session('status') }}</div>
                 @endif
                 @if ($errors->has('google'))
-                    <div class="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-700">{{ $errors->first('google') }}</div>
+                    <div class="mb-2.5 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-[11px] leading-snug font-semibold text-red-700">{{ $errors->first('google') }}</div>
                 @endif
 
-                <form method="POST" action="{{ route('login.store') }}" class="space-y-4 sm:space-y-5">
+                <form method="POST" action="{{ route('login.store') }}" class="login-form-gap">
                     @csrf
 
                     {{-- Input Email --}}
                     <div>
-                        <label for="email" class="block text-xs font-semibold text-slate-700 mb-1.5 sm:mb-2">
+                        <label for="email" class="block text-[11px] sm:text-xs font-semibold text-slate-700 mb-1">
                             Email
                         </label>
-                        <input
-                            id="email"
-                            name="email"
-                            type="email"
-                            value="{{ old('email') }}"
-                            placeholder="nama@email.com"
-                            autocomplete="email"
-                            required
-                            autofocus
-                            class="w-full px-4 py-3 sm:py-3.5 rounded-xl border @error('email') border-red-400 focus:border-red-500 focus:ring-red-500/15 @else border-slate-200 focus:border-[#0047AB] focus:ring-[#0047AB]/15 @enderror bg-white text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-3 transition"
-                        >
+                        <div class="relative">
+                            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
+                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect width="20" height="16" x="2" y="4" rx="2"/>
+                                    <path d="m22 7-10 6L2 7"/>
+                                </svg>
+                            </span>
+                            <input
+                                id="email"
+                                name="email"
+                                type="email"
+                                value="{{ old('email') }}"
+                                placeholder="nama@email.com"
+                                autocomplete="email"
+                                required
+                                autofocus
+                                class="login-input w-full pl-11 pr-4 rounded-xl border @error('email') border-red-400 focus:border-red-500 focus:ring-red-500/15 @else border-slate-200 focus:border-[#0047AB] focus:ring-[#0047AB]/15 @enderror bg-white text-sm text-slate-800 placeholder:text-slate-400 shadow-2xs focus:outline-none focus:ring-3 transition"
+                            >
+                        </div>
                         @error('email')
-                            <p class="mt-1.5 text-xs font-medium text-red-600">{{ $message }}</p>
+                            <p class="mt-0.5 text-[11px] leading-tight font-medium text-red-600">{{ $message }}</p>
                         @enderror
                     </div>
 
                     {{-- Input Password --}}
                     <div>
-                        <label for="password" class="block text-xs font-semibold text-slate-700 mb-1.5 sm:mb-2">
+                        <label for="password" class="block text-[11px] sm:text-xs font-semibold text-slate-700 mb-1">
                             Password
                         </label>
                         <div class="relative">
+                            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
+                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
+                                    <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                                </svg>
+                            </span>
                             <input
                                 id="password"
                                 name="password"
                                 type="password"
                                 placeholder="••••••••••••"
                                 required
-                                class="w-full px-4 py-3 sm:py-3.5 pr-12 rounded-xl border @error('password') border-red-400 focus:border-red-500 focus:ring-red-500/15 @else border-slate-200 focus:border-[#0047AB] focus:ring-[#0047AB]/15 @enderror bg-white text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-3 transition"
+                                class="login-input w-full pl-11 pr-12 rounded-xl border @error('password') border-red-400 focus:border-red-500 focus:ring-red-500/15 @else border-slate-200 focus:border-[#0047AB] focus:ring-[#0047AB]/15 @enderror bg-white text-sm text-slate-800 placeholder:text-slate-400 shadow-2xs focus:outline-none focus:ring-3 transition"
                             >
                             <button
                                 type="button"
                                 onclick="togglePassword()"
                                 aria-label="Tampilkan atau sembunyikan password"
-                                class="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center transition cursor-pointer"
+                                class="absolute right-2.5 top-1/2 -translate-y-1/2 w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center transition cursor-pointer"
                             >
                                 {{-- Ikon Mata Terbuka --}}
                                 <svg id="eyeOpen" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -179,12 +428,12 @@
                             </button>
                         </div>
                         @error('password')
-                            <p class="mt-1.5 text-xs font-medium text-red-600">{{ $message }}</p>
+                            <p class="mt-0.5 text-[11px] leading-tight font-medium text-red-600">{{ $message }}</p>
                         @enderror
                     </div>
 
                     {{-- Ingat Saya & Lupa Password (href backend tetap utuh, klik kiri buka pop-up) --}}
-                    <div class="flex items-center justify-between pt-1">
+                    <div class="flex items-center justify-between pt-0.5">
                         <label class="inline-flex items-center gap-2 cursor-pointer select-none">
                             <input
                                 type="checkbox"
@@ -208,10 +457,10 @@
                     {{-- Tombol Submit --}}
                     <button
                         type="submit"
-                        class="w-full bg-[#0047AB] hover:bg-blue-800 active:scale-[0.99] text-white font-semibold text-sm py-3.5 px-6 rounded-xl shadow-sm shadow-blue-900/20 flex items-center justify-center gap-2 transition cursor-pointer"
+                        class="group btn-primary-gradient login-btn w-full active:scale-[0.99] text-white font-semibold text-sm px-6 rounded-xl flex items-center justify-center gap-2 transition cursor-pointer"
                     >
                         <span>Masuk</span>
-                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <svg class="w-4 h-4 transition-transform group-hover:translate-x-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M5 12h14"/>
                             <path d="m12 5 7 7-7 7"/>
                         </svg>
@@ -219,7 +468,7 @@
                 </form>
 
                 {{-- ==================== PEMISAH & TOMBOL LOGIN GOOGLE (SELALU TAMPIL) ==================== --}}
-                <div class="flex items-center gap-3 my-5 text-[11px] font-medium text-slate-400">
+                <div class="login-divider flex items-center gap-3 text-[11px] font-medium text-slate-400">
                     <span class="flex-1 h-px bg-slate-200"></span>
                     <span>atau</span>
                     <span class="flex-1 h-px bg-slate-200"></span>
@@ -227,7 +476,7 @@
 
                 @if (config('services.google.client_id') && \Illuminate\Support\Facades\Route::has('auth.google'))
                     <a href="{{ route('auth.google') }}"
-                       class="w-full inline-flex items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:scale-[0.99] py-3 px-4 text-sm font-semibold text-slate-700 shadow-2xs transition cursor-pointer">
+                       class="login-btn w-full inline-flex items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 active:scale-[0.99] px-4 text-xs sm:text-sm font-semibold text-slate-700 shadow-2xs transition cursor-pointer">
                         <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24">
                             <path fill="#4285F4" d="M22.5 12.2c0-.8-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 0 1-2.2 3.3v2.7h3.5c2.1-1.9 3.3-4.7 3.3-8z"/>
                             <path fill="#34A853" d="M12 23c3 0 5.4-1 7.2-2.7l-3.5-2.7c-1 .7-2.2 1-3.7 1-2.8 0-5.2-1.9-6-4.5H2.4v2.8A11 11 0 0 0 12 23z"/>
@@ -240,7 +489,7 @@
                     <button
                         type="button"
                         onclick="openModal('googleInfoModal')"
-                        class="w-full inline-flex items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:scale-[0.99] py-3 px-4 text-sm font-semibold text-slate-700 shadow-2xs transition cursor-pointer"
+                        class="login-btn w-full inline-flex items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 active:scale-[0.99] px-4 text-xs sm:text-sm font-semibold text-slate-700 shadow-2xs transition cursor-pointer"
                     >
                         <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24">
                             <path fill="#4285F4" d="M22.5 12.2c0-.8-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 0 1-2.2 3.3v2.7h3.5c2.1-1.9 3.3-4.7 3.3-8z"/>
@@ -253,14 +502,14 @@
                 @endif
 
                 {{-- Bantuan Admin: tiket (nama, email, masalah) yang dikirim ke email admin sekolah --}}
-                <p class="text-center text-xs text-slate-400 mt-6">
+                <p class="text-center text-[11px] sm:text-xs text-slate-400 mt-2.5 lg:mt-4">
                     Kesulitan masuk?
-                    <a href="#" onclick="bukaTiket(event)" class="text-slate-600 font-medium hover:text-[#0047AB] hover:underline transition">Hubungi admin sekolah</a>
+                    <a href="#" onclick="bukaTiket(event)" class="text-slate-600 font-semibold hover:text-[#0047AB] hover:underline transition">Hubungi admin sekolah</a>
                 </p>
             </div>
 
             {{-- Footer Copyright Kanan --}}
-            <div class="text-center text-[11px] text-slate-400 pt-6 sm:pt-8">
+            <div class="shrink-0 text-center text-[10px] sm:text-[11px] text-slate-400 pt-1.5 lg:pt-2">
                 &copy; 2026 SMK INOVASI MANDIRI. Hak cipta dilindungi.
             </div>
         </div>

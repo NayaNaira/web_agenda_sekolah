@@ -2,6 +2,8 @@
 
 @section('title', 'Agenda Mengajar')
 
+@include('partials.favicon')
+
 @section('content')
     {{-- ==================== HEADER HALAMAN ==================== --}}
     <div class="mb-6">

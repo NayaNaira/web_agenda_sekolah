@@ -2,6 +2,8 @@
 
 @section('title', 'Monitoring Agenda')
 
+@include('partials.favicon')
+
 @section('content')
     {{-- ==================== HEADER HALAMAN & PILIH BULAN ==================== --}}
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">

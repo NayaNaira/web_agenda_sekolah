@@ -2,6 +2,8 @@
 
 @section('title', 'Impor Excel')
 
+@include('partials.favicon')
+
 @section('content')
     @php use App\Support\Panel; @endphp
 

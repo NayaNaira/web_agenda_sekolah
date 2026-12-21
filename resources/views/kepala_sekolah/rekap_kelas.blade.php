@@ -2,6 +2,8 @@
 
 @section('title', 'Rekap Seluruh Kelas')
 
+@include('partials.favicon')
+
 @section('content')
     {{-- ==================== HEADER HALAMAN ==================== --}}
     <div class="mb-5">

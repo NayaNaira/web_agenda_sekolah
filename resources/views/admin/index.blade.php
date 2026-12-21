@@ -2,6 +2,8 @@
 
 @section('title', 'Dashboard Admin')
 
+@include('partials.favicon')
+
 @section('content')
     {{-- ==================== HEADER HALAMAN ==================== --}}
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">

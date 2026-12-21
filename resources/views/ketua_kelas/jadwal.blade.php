@@ -2,6 +2,8 @@
 
 @section('title', 'Jadwal & Agenda Kelas')
 
+@include('partials.favicon')
+
 @section('content')
     {{-- ==================== HEADER HALAMAN ==================== --}}
     <div class="mb-5">

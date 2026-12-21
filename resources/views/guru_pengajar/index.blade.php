@@ -2,6 +2,8 @@
 
 @section('title', 'Dashboard Guru')
 
+@include('partials.favicon')
+
 @section('content')
     {{-- ==================== HEADER DASHBOARD GURU ==================== --}}
     <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-6">

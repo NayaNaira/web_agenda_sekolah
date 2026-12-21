@@ -2,6 +2,8 @@
 
 @section('title', 'Dashboard ' . $peran)
 
+@include('partials.favicon')
+
 @section('content')
     @php
         use App\Support\Panel;

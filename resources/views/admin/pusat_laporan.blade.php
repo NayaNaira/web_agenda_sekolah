@@ -2,6 +2,8 @@
 
 @section('title', 'Pusat Laporan')
 
+@include('partials.favicon')
+
 @section('content')
     <style>
         @media print {

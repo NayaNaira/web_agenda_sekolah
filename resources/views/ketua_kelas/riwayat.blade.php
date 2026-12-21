@@ -2,6 +2,8 @@
 
 @section('title', 'Riwayat Konfirmasi')
 
+@include('partials.favicon')
+
 @section('content')
     {{-- ==================== HEADER HALAMAN ==================== --}}
     <div class="mb-5">

@@ -2,6 +2,8 @@
 
 @section('title', 'Laporan & ekspor')
 
+@include('partials.favicon')
+
 @section('content')
     @php
         use App\Support\Panel;

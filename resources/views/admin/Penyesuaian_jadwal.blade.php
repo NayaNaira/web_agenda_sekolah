@@ -2,6 +2,8 @@
 
 @section('title', 'Penyesuaian Jadwal Pelajaran')
 
+@include('partials.favicon')
+
 @section('content')
     {{-- ==================== HEADER HALAMAN ==================== --}}
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-5">

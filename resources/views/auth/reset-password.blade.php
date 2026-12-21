@@ -1,6 +1,7 @@
 @extends('auth.kerangka')
 @section('title', 'Password baru')
 @section('isi')
+@include('partials.favicon')
     <h1 class="font-heading text-2xl font-extrabold text-[#0F172A] leading-tight">Buat password baru</h1>
     <p class="text-xs sm:text-sm leading-relaxed text-slate-500 mt-2 mb-6">
         Kode OTP terverifikasi untuk <strong class="break-all">{{ $email }}</strong>. Password minimal 8 karakter.
