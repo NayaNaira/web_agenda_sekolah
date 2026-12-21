@@ -38,7 +38,7 @@ Route::middleware('guest')->group(function () {
         ->middleware('throttle:10,1,login')
         ->name('login.store');
 
-    // Lupa password: kode OTP dikirim ke email Super Admin.
+    // Lupa password: kode OTP dikirim ke email akun yang diminta.
     Route::get('/lupa-password', [LupaPasswordController::class, 'request'])->name('password.request');
     Route::post('/lupa-password', [LupaPasswordController::class, 'kirim'])
         ->middleware('throttle:5,1,lupa-kirim')->name('password.email');
@@ -126,7 +126,6 @@ Route::middleware('auth')->group(function () {
             Route::post('/agenda', [GuruPengajarController::class, 'simpanAgenda'])->name('agenda.store');
             Route::put('/agenda/{id}', [GuruPengajarController::class, 'ubahAgenda'])->name('agenda.update');
             Route::delete('/agenda/{id}', [GuruPengajarController::class, 'hapusAgenda'])->name('agenda.destroy');
-            Route::post('/agenda/{id}/presensi', [GuruPengajarController::class, 'simpanPresensi'])->name('presensi.store');
             Route::post('/agenda/{id}/lampiran', [GuruPengajarController::class, 'unggahLampiran'])->name('lampiran.store');
             Route::get('/agenda/{id}/lampiran/{idLampiran}', [GuruPengajarController::class, 'unduhLampiran'])->name('lampiran.download');
         });
@@ -163,7 +162,6 @@ Route::middleware('auth')->group(function () {
             Route::post('/konfirmasi', [PerwakilanKelasController::class, 'simpanKonfirmasi'])->name('konfirmasi.store');
             Route::get('/presensi', [PerwakilanKelasController::class, 'presensi'])->name('presensi');
             Route::get('/riwayat', [PerwakilanKelasController::class, 'riwayat'])->name('riwayat');
-            Route::post('/konfirmasi', [PerwakilanKelasController::class, 'simpanKonfirmasi'])->name('konfirmasi.store');
             Route::post('/presensi', [PerwakilanKelasController::class, 'simpanPresensi'])->name('presensi.store');
         });
 

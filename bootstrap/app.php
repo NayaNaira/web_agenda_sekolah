@@ -6,7 +6,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 
 /*
-| Pengaturan email (MAIL_*) dan penerima tiket (TIKET_EMAIL_*) selalu dibaca dari file .env
+| Pengaturan email (MAIL_*), penerima tiket (TIKET_EMAIL_*), dan login Google (GOOGLE_*) selalu dibaca dari file .env
 | proyek ini, walaupun ada variabel lingkungan sistem/terminal (mis. MAIL_MAILER=log) yang
 | biasanya menimpa .env. Variabel lain tetap mengikuti perilaku normal Laravel.
 */
@@ -21,7 +21,7 @@ use Illuminate\Foundation\Configuration\Middleware;
         return;
     }
     foreach ($nilai as $kunci => $isi) {
-        if ($isi !== null && (str_starts_with($kunci, 'MAIL_') || str_starts_with($kunci, 'TIKET_EMAIL_'))) {
+        if ($isi !== null && (str_starts_with($kunci, 'MAIL_') || str_starts_with($kunci, 'TIKET_EMAIL_') || str_starts_with($kunci, 'GOOGLE_'))) {
             $_ENV[$kunci] = $_SERVER[$kunci] = $isi;
             putenv("{$kunci}={$isi}");
         }
