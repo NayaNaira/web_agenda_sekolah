@@ -146,39 +146,64 @@
                 </p>
             </div>
 
-            <div class="space-y-6">
-                <div>
-                    <p class="text-xs sm:text-[13px] font-bold text-slate-900">
-                        01 Konfirmasi kehadiran guru
-                    </p>
-                    <p class="text-xs text-slate-400 mt-1">
-                        Catat sesuai kondisi kelas.
-                    </p>
-                    <a
-                        href="{{ route('kelas.konfirmasi') }}"
-                        class="w-full mt-3 inline-flex items-center justify-center gap-1.5 bg-[#EDF4FC] hover:bg-blue-100/80 text-[#0066FF] font-semibold text-xs py-2.5 px-4 rounded-xl transition"
-                    >
-                        <span>Konfirmasi guru</span>
-                        <span>&rarr;</span>
-                    </a>
-                </div>
+           
+<div class="space-y-6">
+    @if ($perluKonfirmasi > 0)
+        <div>
+            <p class="text-xs sm:text-[13px] font-bold text-slate-900">
+                01 Konfirmasi kehadiran guru
+            </p>
+            <p class="text-xs text-slate-400 mt-1">
+                Catat sesuai kondisi kelas.
+            </p>
+            <a
+                href="{{ route('kelas.konfirmasi') }}"
+                class="w-full mt-3 inline-flex items-center justify-center gap-1.5 bg-[#EDF4FC] hover:bg-blue-100/80 text-[#0066FF] font-semibold text-xs py-2.5 px-4 rounded-xl transition"
+            >
+                <span>Konfirmasi guru ({{ $perluKonfirmasi }})</span>
+                <span>&rarr;</span>
+            </a>
+        </div>
+    @else
+        <div>
+            <p class="text-xs sm:text-[13px] font-bold text-emerald-700">
+                <span class="mr-1">✓</span> Konfirmasi kehadiran selesai
+            </p>
+            <p class="text-xs text-slate-400 mt-1">
+                Semua pelajaran hari ini sudah dikonfirmasi.
+            </p>
+        </div>
+    @endif
 
-                <div>
-                    <p class="text-xs sm:text-[13px] font-bold text-slate-900">
-                        02 Agenda belum terisi
-                    </p>
-                    <p class="text-xs text-slate-400 mt-1">
-                        Bantu catat pembelajaran kelas.
-                    </p>
-                    <a
-                        href="{{ route('kelas.jadwal') }}"
-                        class="w-full mt-3 inline-flex items-center justify-center gap-1.5 bg-[#EDF4FC] hover:bg-blue-100/80 text-[#0066FF] font-semibold text-xs py-2.5 px-4 rounded-xl transition"
-                    >
-                        <span>Isi agenda kelas</span>
-                        <span>&rarr;</span>
-                    </a>
-                </div>
-            </div>
+    @if ($agendaBelum > 0)
+        <div>
+            <p class="text-xs sm:text-[13px] font-bold text-slate-900">
+                02 Agenda belum terisi
+            </p>
+            <p class="text-xs text-slate-400 mt-1">
+                Menunggu guru mengisi agenda pembelajaran.
+                Setelah tersedia, kamu dapat membantu mencatat presensi siswa.
+            </p>
+        </div>
+    @else
+        <div>
+            <p class="text-xs sm:text-[13px] font-bold text-emerald-700">
+                <span class="mr-1">✓</span> Agenda pembelajaran tersedia
+            </p>
+            <p class="text-xs text-slate-400 mt-1">
+                Agenda seluruh pelajaran hari ini sudah diisi guru.
+            </p>
+            <a
+                href="{{ route('kelas.presensi') }}"
+                class="w-full mt-3 inline-flex items-center justify-center gap-1.5 bg-[#EDF4FC] hover:bg-blue-100/80 text-[#0066FF] font-semibold text-xs py-2.5 px-4 rounded-xl transition"
+            >
+                <span>Catat presensi siswa</span>
+                <span>&rarr;</span>
+            </a>
+        </div>
+    @endif
+</div>
+
         </div>
     </div>
 
