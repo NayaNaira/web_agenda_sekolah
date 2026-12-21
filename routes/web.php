@@ -163,6 +163,12 @@ Route::middleware('auth')->group(function () {
             Route::get('/presensi', [PerwakilanKelasController::class, 'presensi'])->name('presensi');
             Route::get('/riwayat', [PerwakilanKelasController::class, 'riwayat'])->name('riwayat');
             Route::post('/presensi', [PerwakilanKelasController::class, 'simpanPresensi'])->name('presensi.store');
+
+            // Unduh lampiran materi agenda
+            Route::get('/agenda/{id}/lampiran/{idLampiran}', [PerwakilanKelasController::class, 'unduhLampiran'])
+            ->whereNumber('id')
+            ->whereNumber('idLampiran')
+            ->name('lampiran.download');
         });
 
 });
