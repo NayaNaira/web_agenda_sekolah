@@ -7,6 +7,8 @@ use App\Http\Requests\Guru\StoreAgendaRequest;
 use App\Http\Requests\Guru\UpdateAgendaRequest;
 use App\Models\KehadiranGuru;
 use App\Models\LampiranAgenda;
+use App\Models\Siswa;
+use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use App\Models\Agenda;
@@ -16,10 +18,11 @@ use Illuminate\Support\Facades\Auth;
 
 class GuruPengajarController extends Controller
 {
+    private const STATUS_PRESENSI = ['Hadir', 'Izin', 'Sakit', 'Alpa', 'Dispen'];
+
     public function index() { return view('guru_pengajar.index', $this->data()); }
     public function jadwal() { return view('guru_pengajar.jadwal', $this->data()); }
     public function riwayat() { return view('guru_pengajar.riwayat', $this->data()); }
-    public function presensi() { return view('guru_pengajar.presensi', $this->data()); }
 
     public function agenda(Request $request)
     {
@@ -94,7 +97,7 @@ class GuruPengajarController extends Controller
                 'durasiJam' => $a->jadwal ? $a->jadwal->jam_ke_selesai - $a->jadwal->jam_ke_mulai + 1 : 0,
                 'lampiran' => $a->lampiran->first()?->nama_berkas ?? '-',
                 'presensi' => $p->get('Hadir', 0) . ' hadir, ' . $p->get('Izin', 0) . ' izin, '
-                    . $p->get('Sakit', 0) . ' sakit, ' . $p->get('Alpa', 0) . ' alpa',
+                    . $p->get('Sakit', 0) . ' sakit, ' . $p->get('Alpa', 0) . ' alpa, ' . $p->get('Dispen', 0) . ' dispen',
             ];
         })->values();
 
@@ -136,6 +139,114 @@ class GuruPengajarController extends Controller
 
         return compact('hariTanggal', 'jadwalDipilih', 'opsiJadwal', 'agendaByKelas', 'guru', 'tanggal', 'jadwal', 'daftar', 'riwayat', 'rosters', 'slots',
             'jumlahKelas', 'belum', 'totalJam', 'perbaikan', 'agendaBulanIni', 'hariIni', 'tglPendek', 'bulanIni');
+    }
+
+    // ---------- Presensi siswa ----------
+
+    public function presensi(Request $request)
+    {
+        $filter = $request->validate([
+            'kelas' => ['nullable', 'integer'],
+            'dari' => ['nullable', 'date_format:Y-m-d'],
+            'sampai' => ['nullable', 'date_format:Y-m-d'],
+            'edit' => ['nullable', 'integer'],
+        ]);
+
+        $sesi = $this->agendaGuru($request)
+            ->with(['jadwal.kelas', 'jadwal.mapel', 'presensiSiswa'])
+            ->when($filter['kelas'] ?? null, fn ($q, $v) => $q->whereHas('jadwal', fn ($j) => $j->where('id_kelas', $v)))
+            ->when($filter['dari'] ?? null, fn ($q, $v) => $q->whereDate('tanggal', '>=', $v))
+            ->when($filter['sampai'] ?? null, fn ($q, $v) => $q->whereDate('tanggal', '<=', $v))
+            ->orderByDesc('tanggal')->orderByDesc('id_agenda')
+            ->paginate(10)->withQueryString();
+
+        $daftarKelas = $this->agendaGuru($request)->with('jadwal.kelas')->get()
+            ->pluck('jadwal.kelas')->filter()->unique('id_kelas')->sortBy('nama_kelas');
+
+        $dipilih = null;
+        $siswa = collect();
+        $presensi = collect();
+        if (! empty($filter['edit'])) {
+            $dipilih = $this->agendaGuru($request)->with(['jadwal.kelas', 'jadwal.mapel', 'presensiSiswa'])
+                ->findOrFail($filter['edit']);
+            $siswa = $this->anggota($dipilih);
+            $presensi = $dipilih->presensiSiswa->keyBy('id_siswa');
+        }
+
+        return view('guru_pengajar.presensi', [
+            'sesi' => $sesi, 'daftarKelas' => $daftarKelas, 'filter' => $filter,
+            'dipilih' => $dipilih, 'siswa' => $siswa, 'presensi' => $presensi,
+            'opsiStatus' => self::STATUS_PRESENSI,
+        ]);
+    }
+
+    public function simpanPresensi(Request $request, int $id)
+    {
+        $data = $request->validate([
+            'presensi' => ['required', 'array'],
+            'presensi.*.status' => ['nullable', Rule::in(self::STATUS_PRESENSI)],
+            'presensi.*.keterangan' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $agenda = $this->agendaGuru($request)->with(['jadwal', 'presensiSiswa'])->findOrFail($id);
+        $boleh = $this->anggota($agenda)->pluck('id_siswa')->flip();
+
+        $waktu = now();
+        $baris = [];
+        foreach ($data['presensi'] as $idSiswa => $isi) {
+            $status = $isi['status'] ?? null;
+            if (! $status) {
+                continue; // belum dipilih, jangan disimpan
+            }
+            abort_unless($boleh->has($idSiswa), 422, 'Ada siswa yang bukan anggota kelas ini.');
+            $baris[] = [
+                'id_agenda' => $agenda->id_agenda,
+                'id_siswa' => (int) $idSiswa,
+                'status' => $status,
+                'keterangan' => $status === 'Hadir' ? null : ($isi['keterangan'] ?? null),
+                'created_at' => $waktu,
+                'updated_at' => $waktu,
+            ];
+        }
+
+        if (! $baris) {
+            return back()->withErrors(['presensi' => 'Pilih status minimal satu siswa.'])->withInput();
+        }
+
+        $lama = $agenda->presensiSiswa->pluck('status', 'id_siswa')->all();
+
+        DB::transaction(function () use ($baris, $agenda, $request, $lama, $waktu) {
+            DB::table('presensi_siswa')->upsert($baris, ['id_agenda', 'id_siswa'], ['status', 'keterangan', 'updated_at']);
+            DB::table('log_aktivitas')->insert([
+                'id_pengguna' => $request->user()->id_pengguna, 'modul' => 'Presensi', 'aksi' => 'Ubah',
+                'tabel_terkait' => 'presensi_siswa', 'id_data_terkait' => $agenda->id_agenda,
+                'data_lama' => json_encode($lama), 'data_baru' => json_encode(array_column($baris, 'status', 'id_siswa')),
+                'alamat_ip' => $request->ip(), 'user_agent' => substr((string) $request->userAgent(), 0, 500),
+                'created_at' => $waktu,
+            ]);
+        });
+
+        return redirect()->route('guru.presensi', $request->query() + ['edit' => $id])
+            ->with('sukses', 'Presensi ' . count($baris) . ' siswa berhasil disimpan.');
+    }
+
+    /** Agenda (bukan draf) milik guru yang login, baik sebagai pengisi maupun pemilik jadwal. */
+    private function agendaGuru(Request $request)
+    {
+        $idGuru = $request->user()->guru?->id_guru;
+        abort_if(! $idGuru, 403, 'Akun ini belum terhubung dengan data guru.');
+
+        return Agenda::where('status', '!=', 'Draf')
+            ->where(fn ($q) => $q->where('id_guru_pengisi', $idGuru)
+                ->orWhereHas('jadwal', fn ($j) => $j->where('id_guru', $idGuru)));
+    }
+
+    /** Siswa aktif di kelas itu, ditambah siswa yang sudah punya catatan presensi pada sesi ini. */
+    private function anggota(Agenda $agenda)
+    {
+        return Siswa::where(fn ($q) => $q->where('id_kelas', $agenda->jadwal->id_kelas)->where('status_aktif', true))
+            ->orWhereIn('id_siswa', $agenda->presensiSiswa->pluck('id_siswa'))
+            ->orderBy('nama_siswa')->get();
     }
 
     // ---------- Simpan data (JSON, dipanggil dari fetch di blade) ----------
@@ -220,7 +331,10 @@ class GuruPengajarController extends Controller
         $l = LampiranAgenda::where('id_agenda', $this->milik($request, $id)->id_agenda)->findOrFail($idLampiran);
         abort_unless(Storage::disk('local')->exists($l->path_berkas), 404, 'File tidak ditemukan.');
 
-        return Storage::disk('local')->download($l->path_berkas, $l->nama_berkas);
+        /** @var \Illuminate\Filesystem\FilesystemAdapter $disk */
+        $disk = Storage::disk('local');
+
+        return $disk->download($l->path_berkas, $l->nama_berkas);
     }
 
     /** Guru yang mengisi agenda otomatis tercatat hadir (tidak menimpa status yang sudah dicatat orang lain). */

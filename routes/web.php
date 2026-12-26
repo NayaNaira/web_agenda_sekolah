@@ -120,6 +120,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/jadwal', [GuruPengajarController::class, 'jadwal'])->name('jadwal');
             Route::get('/agenda', [GuruPengajarController::class, 'agenda'])->name('agenda.index');
             Route::get('/presensi', [GuruPengajarController::class, 'presensi'])->name('presensi');
+            Route::post('/presensi/{id}', [GuruPengajarController::class, 'simpanPresensi'])->name('presensi.simpan');
             Route::get('/riwayat', [GuruPengajarController::class, 'riwayat'])->name('riwayat');
 
             // Simpan data

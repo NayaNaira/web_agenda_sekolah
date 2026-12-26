@@ -121,7 +121,7 @@
                 e.preventDefault();
             }
             // Tutup pop-up lain di halaman login bila sedang terbuka.
-            if (typeof closeModal === 'function') ['forgotPasswordModal', 'googleInfoModal'].forEach(closeModal);
+            if (typeof closeModal === 'function') ['forgotPasswordModal', 'googleInfoModal'].filter((id) => document.getElementById(id)).forEach(closeModal);
 
             galat(null);
             $('tiketForm').classList.remove('hidden');

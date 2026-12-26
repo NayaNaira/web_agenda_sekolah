@@ -805,120 +805,28 @@ const AGENDA_URL = "{{ url('/guru/agenda') }}";
                 </form>
 
             </div>
-
             {{-- TAB 2: KEAMANAN & PASSWORD --}}
-            <div id="guruSecurityTabPanel" class="hidden">
-                <form
-                    id="guruPasswordForm"
-                    method="POST"
-                    action="#"
-                    data-demo="1"
-                    onsubmit="handleGuruPasswordSave(event)"
-                    class="space-y-4">
-                    @csrf
-                    @method('PUT')
+            <div id="guruSecurityTabPanel" class="hidden space-y-4">
+                <div class="rounded-xl bg-[#EDF4FC] px-4 py-3 text-xs sm:text-sm leading-relaxed text-[#0052CC]">
+                    Untuk mengganti password, silakan hubungi admin sekolah.
+                    Jangan tulis password Anda di dalam pesan.
+                </div>
 
-                    <div>
-                        <label for="guruCurrentPassword" class="block text-xs font-bold text-slate-800 mb-1.5">
-                            Password saat ini <span class="text-red-500">*</span>
-                        </label>
-                        <div class="relative">
-                            <input
-                                id="guruCurrentPassword"
-                                name="current_password"
-                                type="password"
-                                required
-                                placeholder="Masukkan password saat ini"
-                                class="w-full px-3.5 py-2.5 pr-11 rounded-xl border border-slate-200 focus:border-[#0066FF] focus:ring-2 focus:ring-[#0066FF]/20 text-xs sm:text-sm text-slate-800 focus:outline-none transition">
-                            <button
-                                type="button"
-                                onclick="toggleGuruPwVisibility('guruCurrentPassword', this)"
-                                aria-label="Tampilkan password"
-                                class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer">
-                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div>
-                        <label for="guruNewPassword" class="block text-xs font-bold text-slate-800 mb-1.5">
-                            Password baru <span class="text-red-500">*</span>
-                        </label>
-                        <div class="relative">
-                            <input
-                                id="guruNewPassword"
-                                name="password"
-                                type="password"
-                                required
-                                minlength="8"
-                                placeholder="Minimal 8 karakter"
-                                class="w-full px-3.5 py-2.5 pr-11 rounded-xl border border-slate-200 focus:border-[#0066FF] focus:ring-2 focus:ring-[#0066FF]/20 text-xs sm:text-sm text-slate-800 focus:outline-none transition">
-                            <button
-                                type="button"
-                                onclick="toggleGuruPwVisibility('guruNewPassword', this)"
-                                aria-label="Tampilkan password"
-                                class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer">
-                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div>
-                        <label for="guruConfirmPassword" class="block text-xs font-bold text-slate-800 mb-1.5">
-                            Konfirmasi password baru <span class="text-red-500">*</span>
-                        </label>
-                        <div class="relative">
-                            <input
-                                id="guruConfirmPassword"
-                                name="password_confirmation"
-                                type="password"
-                                required
-                                minlength="8"
-                                placeholder="Ulangi password baru"
-                                class="w-full px-3.5 py-2.5 pr-11 rounded-xl border border-slate-200 focus:border-[#0066FF] focus:ring-2 focus:ring-[#0066FF]/20 text-xs sm:text-sm text-slate-800 focus:outline-none transition">
-                            <button
-                                type="button"
-                                onclick="toggleGuruPwVisibility('guruConfirmPassword', this)"
-                                aria-label="Tampilkan password"
-                                class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer">
-                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
-                            </button>
-                        </div>
-                    </div>
-
-                    <p id="guruPasswordError" class="hidden text-xs font-medium text-red-600"></p>
-
-                    <div class="rounded-xl bg-[#EDF4FC]/80 px-3.5 py-2.5 flex items-start gap-2 text-[#0052CC]">
-                        <svg class="w-4 h-4 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <circle cx="12" cy="12" r="10"/>
-                            <line x1="12" y1="16" x2="12" y2="12"/>
-                            <line x1="12" y1="8" x2="12.01" y2="8"/>
-                        </svg>
-                        <p class="text-[11px] leading-relaxed">
-                            Form ini hanya melakukan validasi tampilan sampai route ubah password backend dihubungkan.
-                        </p>
-                    </div>
-
-                    <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2.5 pt-1">
-                        <button
-                            type="button"
-                            onclick="closeGuruProfileModal()"
-                            class="sm:w-36 py-2.5 px-5 rounded-xl bg-[#EDF4FC] hover:bg-blue-100/80 text-[#0066FF] font-semibold text-xs sm:text-sm transition cursor-pointer">
-                            Tutup
-                        </button>
-
-                        <button
-                            type="submit"
-                            class="sm:w-52 py-2.5 px-5 rounded-xl bg-[#0066FF] hover:bg-[#0052CC] active:scale-[0.98] text-white font-semibold text-xs sm:text-sm shadow-sm transition cursor-pointer">
-                            Perbarui password
-                        </button>
-                    </div>
-                </form>
+                <div class="flex flex-col-reverse sm:flex-row sm:justify-between gap-2.5">
+                    <button type="button" onclick="closeGuruProfileModal()"
+                        class="sm:w-36 py-2.5 px-5 rounded-xl bg-[#EDF4FC] text-[#0066FF] font-semibold text-xs sm:text-sm cursor-pointer">
+                        Tutup
+                    </button>
+                    <button type="button" onclick="mintaGantiPassword()"
+                        class="sm:w-52 py-2.5 px-5 rounded-xl bg-[#0066FF] hover:bg-[#0052CC] text-white font-semibold text-xs sm:text-sm cursor-pointer">
+                        Hubungi admin
+                    </button>
+                </div>
             </div>
 
-        </div>
-    </div>
-</div>
+        </div> {{-- tutup Isi Modal --}}
+    </div> {{-- tutup kartu modal --}}
+</div> {{-- tutup #guruProfileModal --}}
 
 {{-- Toast Notifikasi --}}
 <div
@@ -931,7 +839,6 @@ const AGENDA_URL = "{{ url('/guru/agenda') }}";
     </span>
     <span id="guruProfileToastText">Profil berhasil diperbarui.</span>
 </div>
-
 {{-- JavaScript Sidebar & Profil --}}
 <script>
     function toggleMobileSidebar() {
@@ -1347,6 +1254,22 @@ const AGENDA_URL = "{{ url('/guru/agenda') }}";
         loadGuruProfileState();
         syncGuruProfileUI();
     });
+
+    function mintaGantiPassword() {
+    closeGuruProfileModal();
+    bukaTiket();
+    document.getElementById('tiketMasalah').value = [
+        'Yth. Admin Sekolah,',
+        '',
+        'Saya mengajukan penggantian password akun EduAgenda.',
+        '',
+        'Nama  : ' + @json(auth()->user()->nama_lengkap),
+        'Email : ' + @json(auth()->user()->email),
+        'Peran : Guru Pengajar',
+        '',
+        'Mohon bantuannya. Terima kasih.'
+    ].join('\n');
+}
 </script>
 
     {{-- Pop-up tiket: guru/kepala sekolah/siswa menghubungi ADMIN sekolah (bukan Super Admin). --}}

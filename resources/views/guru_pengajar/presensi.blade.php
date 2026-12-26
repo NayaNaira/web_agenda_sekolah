@@ -5,544 +5,195 @@
 @include('partials.favicon')
 
 @section('content')
-    {{-- ==================== HEADER HALAMAN ==================== --}}
-    <div class="mb-5">
-        <h1 class="font-heading text-2xl sm:text-[26px] font-extrabold text-slate-900 tracking-tight">
-            Presensi siswa per jam
-        </h1>
-        <p id="presensiPageSubtitle" class="text-xs sm:text-sm text-slate-500 mt-1">
-            Matematika &middot; X IPA 1 &middot; Jam ke-1&ndash;2 &middot; {{ $guru->nama_guru }}
+@php
+    $field = 'bg-white border border-slate-200/90 focus:border-[#0066FF] rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-slate-600 font-medium focus:outline-none transition';
+    $pill = 'bg-[#EDF4FC] hover:bg-blue-100/70 text-[#0052CC] font-semibold text-xs sm:text-sm rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#0066FF]/40 cursor-pointer transition';
+    $warna = ['Hadir' => 'text-[#10B981]', 'Izin' => 'text-[#0066FF]', 'Sakit' => 'text-[#D97706]', 'Alpa' => 'text-[#EF4444]', 'Alpha' => 'text-[#EF4444]'];
+    // Setelah berhasil disimpan, form tidak ditampilkan lagi walau URL masih memuat ?edit=
+    $tampilModal = $dipilih && ! session('sukses');
+    $urlTutup = route('guru.presensi', request()->except('edit'));
+@endphp
+
+<div class="mb-5">
+    <h1 class="font-heading text-2xl sm:text-[26px] font-extrabold text-slate-900 tracking-tight">Presensi siswa</h1>
+    <p class="text-xs sm:text-sm text-slate-500 mt-1">Lihat dan perbaiki presensi yang diisi perwakilan kelas.</p>
+</div>
+
+@if (session('sukses'))
+    <div role="status" class="mb-4 rounded-xl bg-[#ECFDF5] text-[#10B981] text-xs sm:text-sm font-bold px-5 py-3.5">{{ session('sukses') }}</div>
+@endif
+@if ($errors->any() && ! $tampilModal)
+    <div role="alert" class="mb-4 rounded-xl bg-[#FEF2F2] text-[#EF4444] text-xs sm:text-sm font-bold px-5 py-3.5">{{ $errors->first() }}</div>
+@endif
+
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+    @foreach ([$sesi->total().' pertemuan', count($daftarKelas).' kelas', 'Semester ganjil'] as $ringkas)
+        <div class="bg-[#EDF4FC]/85 rounded-xl px-5 py-3.5">
+            <p class="text-xs sm:text-[13px] font-bold text-[#0066FF]">{{ $ringkas }}</p>
+        </div>
+    @endforeach
+</div>
+
+<div class="bg-white rounded-2xl border border-slate-200/70 shadow-2xs p-4 sm:p-6">
+    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 mb-5">
+        <form method="GET" action="{{ route('guru.presensi') }}" class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3">
+            <select name="kelas" aria-label="Filter kelas" onchange="this.form.submit()" class="{{ $pill }}">
+                <option value="">Semua kelas</option>
+                @foreach ($daftarKelas as $k)
+                    <option value="{{ $k->id_kelas }}" @selected(($filter['kelas'] ?? '') == $k->id_kelas)>{{ $k->nama_kelas }}</option>
+                @endforeach
+            </select>
+            <label class="flex items-center gap-2 text-xs text-slate-400">Dari
+                <input type="date" name="dari" value="{{ $filter['dari'] ?? '' }}" class="{{ $field }} flex-1">
+            </label>
+            <label class="flex items-center gap-2 text-xs text-slate-400">Sampai
+                <input type="date" name="sampai" value="{{ $filter['sampai'] ?? '' }}" class="{{ $field }} flex-1">
+            </label>
+            <button class="{{ $pill }}">Terapkan</button>
+            <a href="{{ route('guru.presensi') }}" class="text-xs font-semibold text-slate-400 hover:text-slate-600 text-center">Reset</a>
+        </form>
+        <p class="text-xs text-slate-400 self-end lg:self-auto">{{ $sesi->count() }} dari {{ $sesi->total() }} data</p>
+    </div>
+
+    <div class="overflow-x-auto min-h-[380px]">
+        <table class="w-full min-w-[760px] text-left border-collapse">
+            <thead>
+                <tr class="bg-[#F8FAFC] text-[10px] sm:text-[11px] font-bold tracking-wider text-slate-400 uppercase">
+                    <th class="py-3.5 px-4 rounded-l-xl">Tanggal</th>
+                    <th class="py-3.5 px-4">Kelas</th>
+                    <th class="py-3.5 px-4">Mata pelajaran</th>
+                    <th class="py-3.5 px-4">Jam</th>
+                    @foreach ($opsiStatus as $o) <th class="py-3.5 px-3 text-center">{{ $o }}</th> @endforeach
+                    <th class="py-3.5 px-4 text-center rounded-r-xl">Aksi</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 text-xs sm:text-[13px]">
+            @forelse ($sesi as $a)
+                @php $jumlah = $a->presensiSiswa->countBy('status'); @endphp
+                <tr class="hover:bg-slate-50/80 transition">
+                    <td class="py-4 px-4 font-bold text-slate-800 whitespace-nowrap">{{ $a->tanggal->locale('id')->translatedFormat('d M Y') }}</td>
+                    <td class="py-4 px-4 text-slate-500 whitespace-nowrap">{{ $a->jadwal?->kelas?->nama_kelas }}</td>
+                    <td class="py-4 px-4 text-slate-500">{{ $a->jadwal?->mapel?->nama_mapel }}</td>
+                    <td class="py-4 px-4 text-slate-500 whitespace-nowrap">{{ $a->jadwal?->jam_ke_mulai }}–{{ $a->jadwal?->jam_ke_selesai }}</td>
+                    @foreach ($opsiStatus as $o)
+                        <td class="py-4 px-3 text-center font-bold {{ $warna[$o] ?? 'text-slate-600' }}">{{ $jumlah->get($o, 0) }}</td>
+                    @endforeach
+                    <td class="py-4 px-4 text-center">
+                        <a href="{{ route('guru.presensi', ['edit' => $a->id_agenda] + request()->query()) }}"
+                           title="Edit presensi" aria-label="Edit presensi"
+                           class="inline-flex p-1.5 rounded-lg text-slate-700 hover:text-[#0066FF] hover:bg-blue-50 transition">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+                            </svg>
+                        </a>
+                    </td>
+                </tr>
+            @empty
+                <tr><td colspan="{{ 5 + count($opsiStatus) }}" class="py-10 text-center text-xs text-slate-400">Belum ada pertemuan. Isi agenda terlebih dahulu.</td></tr>
+            @endforelse
+            </tbody>
+        </table>
+    </div>
+
+    @php
+        $sesi->appends(request()->except(['edit', $sesi->getPageName()]));
+        $kini = $sesi->currentPage();
+        $akhir = $sesi->lastPage();
+        $kotak = 'w-8 h-8 rounded-lg flex items-center justify-center text-xs font-semibold transition';
+        $biasa = $kotak.' bg-[#F4F7FB] text-[#0052CC] hover:bg-blue-100/70';
+        $mati = $kotak.' bg-[#F4F7FB] text-slate-300 cursor-not-allowed';
+    @endphp
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-5 mt-2">
+        <p class="text-xs text-slate-400">Menampilkan {{ $sesi->firstItem() ?? 0 }}–{{ $sesi->lastItem() ?? 0 }} dari {{ $sesi->total() }} data</p>
+        <nav aria-label="Halaman" class="flex items-center gap-1.5 self-end sm:self-auto">
+            @if ($sesi->onFirstPage())
+                <span class="{{ $mati }}">&lsaquo;</span>
+            @else
+                <a href="{{ $sesi->previousPageUrl() }}" aria-label="Halaman sebelumnya" class="{{ $biasa }}">&lsaquo;</a>
+            @endif
+
+            @foreach ($sesi->getUrlRange(max(1, $kini - 2), min($akhir, $kini + 2)) as $hal => $url)
+                @if ($hal == $kini)
+                    <span aria-current="page" class="{{ $kotak }} bg-[#0066FF] text-white shadow-2xs">{{ $hal }}</span>
+                @else
+                    <a href="{{ $url }}" class="{{ $biasa }}">{{ $hal }}</a>
+                @endif
+            @endforeach
+
+            @if ($sesi->hasMorePages())
+                <a href="{{ $sesi->nextPageUrl() }}" aria-label="Halaman berikutnya" class="{{ $biasa }}">&rsaquo;</a>
+            @else
+                <span class="{{ $mati }}">&rsaquo;</span>
+            @endif
+        </nav>
+    </div>
+</div>
+
+<p class="text-[11px] text-slate-400 mt-4">Data tahun ajaran 2026/2027 &middot; Semester Ganjil</p>
+
+@if ($tampilModal)
+<div id="modalPresensi" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-2xs p-4">
+    <form id="formPresensi" method="POST"
+          action="{{ route('guru.presensi.simpan', ['id' => $dipilih->id_agenda] + request()->except('edit')) }}"
+          class="bg-white rounded-2xl w-full max-w-[680px] max-h-[90vh] flex flex-col p-6 sm:p-8 shadow-2xl border border-slate-100">
+        @csrf
+        <h2 class="font-heading text-lg sm:text-xl font-extrabold text-[#0F172A] tracking-tight">Edit presensi</h2>
+        <p class="text-xs text-slate-400 mt-1 mb-4">
+            {{ $dipilih->jadwal->kelas?->nama_kelas }} &middot; {{ $dipilih->jadwal->mapel?->nama_mapel }} &middot;
+            {{ $dipilih->tanggal->locale('id')->translatedFormat('d F Y') }}
         </p>
-    </div>
+        @if ($errors->any())
+            <p role="alert" class="mb-3 rounded-xl bg-[#FEF2F2] text-[#EF4444] text-xs font-bold px-4 py-3">{{ $errors->first() }}</p>
+        @endif
 
-    {{-- ==================== BAR FILTER KELAS, TANGGAL, JAM & TANDAI SEMUA ==================== --}}
-    <div class="bg-white rounded-2xl border border-slate-200/70 shadow-2xs px-5 py-4 mb-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-        <div class="flex flex-wrap items-center gap-5 sm:gap-8">
-            {{-- Pemilih Kelas --}}
-            <div class="relative">
-                <select
-                    id="presensiClassSelect"
-                    onchange="handlePresensiClassChange()"
-                    aria-label="Pilih kelas"
-                    class="appearance-none bg-transparent font-bold text-xs sm:text-[13px] text-slate-900 pr-5 focus:outline-none cursor-pointer"
-                >@foreach ($rosters->keys() as $x)<option value="{{ $x }}">Kelas {{ $x }}</option>@endforeach</select>
-                <svg class="w-3 h-3 text-slate-500 absolute right-0 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M7 10l5 5 5-5z"/>
-                </svg>
-            </div>
-
-            {{-- Pemilih Tanggal --}}
-            <div class="relative">
-                <button
-                    type="button"
-                    onclick="openPresensiDatePicker()"
-                    class="inline-flex items-center gap-1.5 text-xs sm:text-[13px] font-medium text-slate-500 hover:text-slate-800 transition cursor-pointer"
-                >
-                    <span id="presensiDateDisplay">{{ $tglPendek }}</span>
-                    <svg class="w-3 h-3 text-slate-400" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M7 10l5 5 5-5z"/>
-                    </svg>
-                </button>
-                <input
-                    id="presensiDateInput"
-                    type="date"
-                    value="{{ $tanggal }}"
-                    onchange="syncPresensiDate()"
-                    class="sr-only"
-                >
-            </div>
-
-            {{-- Pemilih Jam Pelajaran --}}
-            <div class="relative">
-                <select
-                    id="presensiSlotSelect"
-                    onchange="updatePresensiSubtitle()"
-                    aria-label="Pilih jam pelajaran"
-                    class="appearance-none bg-transparent text-xs sm:text-[13px] font-medium text-slate-500 hover:text-slate-800 pr-4 focus:outline-none cursor-pointer"
-                >@foreach ($daftar as $d)<option value="{{ $d["jam"] }}">{{ $d["jam"] }} · {{ $d["kelas"] }}</option>@endforeach</select>
-            </div>
+        <div class="overflow-y-auto min-h-0 flex-1 space-y-2">
+            @forelse ($siswa as $s)
+                @php $p = $presensi->get($s->id_siswa); @endphp
+                <div class="bg-[#F8FAFC] rounded-xl p-3 grid grid-cols-1 sm:grid-cols-[1fr_130px_1fr] sm:items-center gap-2">
+                    <div>
+                        <p class="text-xs sm:text-sm font-bold text-slate-800">{{ $s->nama_siswa }}</p>
+                        <p class="text-[11px] text-slate-400">{{ $s->nis }}</p>
+                    </div>
+                    <select name="presensi[{{ $s->id_siswa }}][status]" aria-label="Status {{ $s->nama_siswa }}" class="{{ $field }}">
+                        @unless ($p) <option value="">Belum diisi</option> @endunless
+                        @foreach ($opsiStatus as $o)
+                            <option @selected(old("presensi.$s->id_siswa.status", $p?->status) === $o)>{{ $o }}</option>
+                        @endforeach
+                    </select>
+                    <input name="presensi[{{ $s->id_siswa }}][keterangan]" maxlength="500" placeholder="Keterangan"
+                           aria-label="Keterangan {{ $s->nama_siswa }}" class="{{ $field }} w-full"
+                           value="{{ old("presensi.$s->id_siswa.keterangan", $p?->keterangan) }}">
+                </div>
+            @empty
+                <p class="py-8 text-center text-xs text-slate-400">Belum ada siswa di kelas ini.</p>
+            @endforelse
         </div>
 
-    </div>
-
-    {{-- ==================== LAYOUT 2 KOLOM ==================== --}}
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-
-        {{-- ==================== KOLOM KIRI (8 KOLOM): DAFTAR SISWA ==================== --}}
-        <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200/70 shadow-2xs p-4 sm:p-6 flex flex-col justify-between">
-            <div>
-                {{-- Baris Pencarian, Mata Pelajaran & Jumlah Siswa --}}
-                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
-                    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
-                        {{-- Input Pencarian --}}
-                        <div class="relative w-full sm:w-64">
-                            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
-                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <circle cx="11" cy="11" r="8"/>
-                                    <path d="m21 21-4.3-4.3"/>
-                                </svg>
-                            </span>
-                            <input
-                                id="searchStudentInput"
-                                type="text"
-                                onkeyup="handleStudentSearch()"
-                                placeholder="Cari nama atau NISN siswa..."
-                                class="w-full bg-[#F8FAFC] border border-slate-200/80 focus:border-[#0066FF] focus:bg-white rounded-xl pl-10 pr-4 py-2 text-xs text-slate-700 placeholder:text-slate-400 focus:outline-none transition"
-                            >
-                        </div>
-
-                        {{-- Dropdown Mata Pelajaran --}}
-                        <div class="relative">
-                            <select
-                                id="presensiSubjectSelect"
-                                onchange="updatePresensiSubtitle()"
-                                aria-label="Pilih mata pelajaran"
-                                class="w-full sm:w-auto appearance-none bg-[#EDF4FC] hover:bg-blue-100/70 text-[#0066FF] font-semibold text-xs rounded-xl px-4 py-2 focus:outline-none cursor-pointer transition text-center"
-                            >
-                                <option value="Matematika" selected>Mata Pelajaran</option>
-                                <option value="Matematika">Matematika</option>
-                                <option value="Matematika Lanjut">Matematika Lanjut</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <p id="totalStudentsCountLabel" class="text-xs text-slate-400 self-end sm:self-auto">
-                        36 siswa
-                    </p>
-                </div>
-
-                {{-- Tabel Presensi Siswa --}}
-                <div class="overflow-x-auto">
-                    <table class="w-full min-w-[540px] text-left border-collapse">
-                        <thead>
-                            <tr class="bg-[#F8FAFC] text-[10px] sm:text-[11px] font-bold tracking-wider text-slate-400 uppercase">
-                                <th class="py-3 px-4 rounded-l-xl w-[46%]">NAMA / NISN SISWA</th>
-                                <th class="py-3 px-4 rounded-r-xl">STATUS KEHADIRAN</th>
-                            </tr>
-                        </thead>
-                        <tbody id="studentAttendanceTableBody" class="divide-y divide-slate-100 text-xs sm:text-[13px]"></tbody>
-                    </table>
-                </div>
-            </div>
-
-            {{-- Footer Tabel & Pagination < 1 / 6 > --}}
-            <div class="flex items-center justify-between gap-3 pt-5 mt-3">
-                <p id="studentRangeLabel" class="text-xs text-slate-400">
-                    1&ndash;6 dari 36 siswa
-                </p>
-
-                <div class="inline-flex items-center gap-3 bg-[#EDF4FC] rounded-xl px-3.5 py-2 text-xs font-bold text-[#0066FF]">
-                    <button
-                        id="btnPrevStudentPage"
-                        type="button"
-                        onclick="changeStudentPage(-1)"
-                        aria-label="Halaman sebelumnya"
-                        class="hover:text-[#0052CC] disabled:opacity-35 disabled:cursor-not-allowed transition cursor-pointer px-1"
-                    >
-                        &lsaquo;
-                    </button>
-                    <span id="studentPageIndicator" class="tracking-wide">1 / 6</span>
-                    <button
-                        id="btnNextStudentPage"
-                        type="button"
-                        onclick="changeStudentPage(1)"
-                        aria-label="Halaman berikutnya"
-                        class="hover:text-[#0052CC] disabled:opacity-35 disabled:cursor-not-allowed transition cursor-pointer px-1"
-                    >
-                        &rsaquo;
-                    </button>
-                </div>
-            </div>
+        <div class="flex justify-end gap-2.5 pt-5">
+            <a href="{{ $urlTutup }}" class="{{ $pill }}">Batal</a>
+            <button id="btnSimpan" class="bg-[#0066FF] hover:bg-[#0052CC] disabled:opacity-60 text-white font-semibold text-xs sm:text-sm rounded-xl px-6 py-2.5 cursor-pointer transition">Simpan perubahan</button>
         </div>
+    </form>
+</div>
+@endif
 
-        {{-- ==================== KOLOM KANAN (4 KOLOM): REKAP TERSIMPAN TERAKHIR ==================== --}}
-        <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200/70 shadow-2xs p-5 sm:p-6 flex flex-col justify-between">
-            <div>
-                <h2 class="font-heading text-base sm:text-lg font-extrabold text-slate-900 tracking-tight mb-5">
-                    Rekap tersimpan terakhir
-                </h2>
+<script>
+    @if (session('sukses'))
+        // Buang ?edit= dari URL agar refresh tidak membuka form lagi
+        const url = new URL(window.location.href);
+        url.searchParams.delete('edit');
+        history.replaceState(null, '', url);
+    @endif
 
-                {{-- Grid 2x2 Statistik Kehadiran --}}
-                <div class="grid grid-cols-2 gap-3.5">
-                    {{-- Hadir --}}
-                    <div class="bg-[#F8FAFC] rounded-xl p-4 flex flex-col justify-between min-h-[84px]">
-                        <span class="text-xs font-medium text-slate-500">Hadir</span>
-                        <span id="rekapHadirCount" class="font-heading text-xl sm:text-[22px] font-extrabold text-[#16A34A] self-end mt-2">
-                            33
-                        </span>
-                    </div>
-
-                    {{-- Izin --}}
-                    <div class="bg-[#F8FAFC] rounded-xl p-4 flex flex-col justify-between min-h-[84px]">
-                        <span class="text-xs font-medium text-slate-500">Izin</span>
-                        <span id="rekapIzinCount" class="font-heading text-xl sm:text-[22px] font-extrabold text-[#0066FF] self-end mt-2">
-                            1
-                        </span>
-                    </div>
-
-                    {{-- Sakit --}}
-                    <div class="bg-[#F8FAFC] rounded-xl p-4 flex flex-col justify-between min-h-[84px]">
-                        <span class="text-xs font-medium text-slate-500">Sakit</span>
-                        <span id="rekapSakitCount" class="font-heading text-xl sm:text-[22px] font-extrabold text-[#B45309] self-end mt-2">
-                            1
-                        </span>
-                    </div>
-
-                    {{-- Alpa --}}
-                    <div class="bg-[#F8FAFC] rounded-xl p-4 flex flex-col justify-between min-h-[84px]">
-                        <span class="text-xs font-medium text-slate-500">Alpa</span>
-                        <span id="rekapAlpaCount" class="font-heading text-xl sm:text-[22px] font-extrabold text-[#EF4444] self-end mt-2">
-                            1
-                        </span>
-                    </div>
-                    {{-- Dispen --}}
-                    <div class="bg-[#F8FAFC] rounded-xl p-4 flex flex-col justify-between min-h-[84px]">
-                        <span class="text-xs font-medium text-slate-500">Dispen</span>
-                        <span id="rekapDispenCount" class="font-heading text-xl sm:text-[22px] font-extrabold text-[#EF4444] self-end mt-2">
-                            0
-                        </span>
-                    </div>
-                </div>
-            </div>
-
-            {{-- Pernyataan & Tombol Simpan Presensi --}}
-            <div class="pt-10 mt-6">
-                <p class="text-[11px] text-slate-400 leading-relaxed mb-3.5">
-                    Dengan menyimpan, saya menyatakan presensi sesuai kondisi pembelajaran.
-                </p>
-
-            </div>
-        </div>
-    </div>
-
-    {{-- ==================== TOAST NOTIFIKASI TANDAI SEMUA HADIR ==================== --}}
-    <div
-        id="presensiToast"
-        class="fixed bottom-5 right-5 z-50 hidden items-center gap-3 bg-slate-900 text-white text-xs font-medium px-4 py-3.5 rounded-2xl shadow-xl border border-slate-800"
-    >
-        <span class="w-6 h-6 rounded-xl bg-[#10B981]/20 text-[#10B981] flex items-center justify-center shrink-0">
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="20 6 9 17 4 12"/>
-            </svg>
-        </span>
-        <span id="presensiToastText">Seluruh siswa telah ditandai Hadir.</span>
-    </div>
-
-    {{-- ==================== MODAL NOTIFIKASI PRESENSI BERHASIL DISIMPAN ==================== --}}
-    <div
-        id="presensiSavedModal"
-        onclick="handleBackdropClick(event, 'presensiSavedModal')"
-        class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-2xs p-4 overflow-y-auto"
-    >
-        <div class="bg-white rounded-3xl max-w-[420px] w-full p-7 sm:p-8 shadow-2xl border border-slate-100 my-auto">
-            <div class="flex items-start justify-between">
-                <div class="w-12 h-12 rounded-2xl bg-[#ECFDF5] text-[#10B981] flex items-center justify-center shrink-0">
-                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                        <polyline points="20 6 9 17 4 12"/>
-                    </svg>
-                </div>
-
-                <button
-                    type="button"
-                    onclick="closeModal('presensiSavedModal')"
-                    aria-label="Tutup notifikasi"
-                    class="p-1.5 -mr-1.5 -mt-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition cursor-pointer"
-                >
-                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M18 6 6 18M6 6l12 12"/>
-                    </svg>
-                </button>
-            </div>
-
-            <h3 class="font-heading text-xl sm:text-[22px] font-extrabold text-[#0F172A] tracking-tight mt-6">
-                Presensi berhasil disimpan
-            </h3>
-
-            <p id="presensiSavedMessage" class="text-xs sm:text-[13px] text-slate-500 mt-3 leading-relaxed">
-                Catatan kehadiran 36 siswa kelas X IPA 1 telah tersimpan ke sistem.
-            </p>
-
-            {{-- Ringkasan Singkat di Dalam Modal --}}
-            <div id="presensiModalSummaryPill" class="bg-[#F8FAFC] rounded-xl px-4 py-3 mt-4 flex items-center justify-between text-xs font-bold">
-                <span class="text-[#16A34A]">33 Hadir</span>
-                <span class="text-[#0066FF]">1 Izin</span>
-                <span class="text-[#B45309]">1 Sakit</span>
-                <span class="text-[#EF4444]">1 Alpa</span>
-            </div>
-
-            <div class="mt-7 flex flex-col sm:flex-row gap-2.5">
-                <a
-                    href="{{ route('guru.riwayat') }}"
-                    class="w-full sm:w-44 py-3 px-4 rounded-xl bg-[#EDF4FC] hover:bg-blue-100/80 text-[#0066FF] font-semibold text-xs sm:text-sm text-center transition"
-                >
-                    Riwayat agenda
-                </a>
-
-                <button
-                    type="button"
-                    onclick="closeModal('presensiSavedModal')"
-                    class="flex-1 py-3 px-5 rounded-xl bg-[#0066FF] hover:bg-[#0052CC] active:scale-[0.99] text-white font-semibold text-xs sm:text-sm shadow-xs transition cursor-pointer"
-                >
-                    Selesai
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <script>
-        const bulanIndoPresensi = [
-            'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-            'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
-        ];
-
-        const baseStudentNames = [
-            'Andi Pratama', 'Aulia Putri', 'Bima Saputra', 'Citra Lestari', 'Dimas Arya', 'Dinda Safitri',
-            'Eka Prasetyo', 'Fajar Nugraha', 'Fitriani Rahma', 'Galih Permana', 'Gita Nirmala', 'Hadi Wijaya',
-            'Hana Salsabila', 'Ilham Ramadhan', 'Indah Kusuma', 'Irfan Hakim', 'Jihan Aulia', 'Kevin Pratama',
-            'Laila Khairunnisa', 'Lukmanul Hakim', 'Maya Anggraini', 'Muhammad Rizky', 'Nabila Zahra', 'Naufal Azhar',
-            'Nurul Hidayah', 'Putra Mahendra', 'Putri Maharani', 'Rafi Akbar', 'Rahmat Hidayat', 'Rani Oktaviani',
-            'Rendi Kurniawan', 'Rina Melati', 'Rizki Fadillah', 'Salsa Nadira', 'Taufik Hidayat', 'Zahra Amalia'
-        ];
-
-        function buildClassRoster(prefixCode, initialOverrides = {}) {
-            return baseStudentNames.map((name, index) => {
-                const nisn = `${prefixCode}${String(320 + index).padStart(3, '0')}`;
-                return {
-                    id: index + 1,
-                    nama: name,
-                    nisn: nisn,
-                    status: initialOverrides[index] || 'H'
-                };
-            });
-        }
-
-        const classRosters = @json((object) $rosters->all());
-
-        let currentStudentPage = 1;
-        const studentsPerPage = 6;
-        let presensiToastTimer = null;
-
-        function getActiveRoster() {
-            const className = document.getElementById('presensiClassSelect').value;
-            return classRosters[className] || [];
-        }
-
-        function openPresensiDatePicker() {
-            const input = document.getElementById('presensiDateInput');
-            if (typeof input.showPicker === 'function') {
-                input.showPicker();
-            } else {
-                input.focus();
-                input.click();
-            }
-        }
-
-        function syncPresensiDate() {
-            const val = document.getElementById('presensiDateInput').value;
-            if (!val) return;
-            const [y, m, d] = val.split('-');
-            document.getElementById('presensiDateDisplay').textContent =
-                `${parseInt(d, 10)} ${bulanIndoPresensi[parseInt(m, 10) - 1]} ${y}`;
-        }
-
-        function updatePresensiSubtitle() {
-            const className = document.getElementById('presensiClassSelect').value;
-            const slotRaw = document.getElementById('presensiSlotSelect').value.split('·')[0].trim();
-            const subject = document.getElementById('presensiSubjectSelect').value || 'Matematika';
-
-            document.getElementById('presensiPageSubtitle').textContent =
-                `${subject} \u00B7 ${className} \u00B7 ${slotRaw} \u00B7 {{ $guru->nama_guru }}`;
-        }
-
-        function handlePresensiClassChange() {
-            currentStudentPage = 1;
-            document.getElementById('searchStudentInput').value = '';
-            updatePresensiSubtitle();
-            renderStudentAttendanceTable();
-            updateAttendanceSummaryCounters();
-        }
-
-        function handleStudentSearch() {
-            currentStudentPage = 1;
-            renderStudentAttendanceTable();
-        }
-
-        function changeStudentPage(delta) {
-            currentStudentPage += delta;
-            renderStudentAttendanceTable();
-        }
-
-        function setStudentAttendanceStatus(studentId, status) {
-            const roster = getActiveRoster();
-            const student = roster.find(s => s.id === studentId);
-            if (!student) return;
-
-            student.status = status;
-            renderStudentAttendanceTable();
-            updateAttendanceSummaryCounters();
-        }
-
-        function markAllStudentsPresent() {
-            const className = document.getElementById('presensiClassSelect').value;
-            const roster = getActiveRoster();
-            roster.forEach(student => {
-                student.status = 'H';
-            });
-
-            renderStudentAttendanceTable();
-            updateAttendanceSummaryCounters();
-            showPresensiToast(`Semua (${roster.length}) siswa kelas ${className} ditandai Hadir.`);
-        }
-
-        function getStatusButtonClass(currentStatus, targetStatus) {
-            const base = 'w-13 sm:w-16 py-2 rounded-lg text-xs font-bold text-center transition cursor-pointer select-none';
-            if (currentStatus !== targetStatus) {
-                return `${base} bg-[#F4F7FB] text-slate-500 hover:bg-slate-200/70`;
-            }
-
-            if (targetStatus === 'H') return `${base} bg-[#16A34A] text-white shadow-2xs`;
-            if (targetStatus === 'I') return `${base} bg-[#0066FF] text-white shadow-2xs`;
-            if (targetStatus === 'S') return `${base} bg-[#B45309] text-white shadow-2xs`;
-            if (targetStatus === 'D') return `${base} bg-[#7C3AED] text-white shadow-2xs`;
-            return `${base} bg-[#EF4444] text-white shadow-2xs`;
-        }
-
-        function statusBadge(s) {
-            const nama = { H: 'Hadir', I: 'Izin', S: 'Sakit', A: 'Alpa', D: 'Dispen' };
-            const warna = { H: 'bg-emerald-50 text-emerald-700', I: 'bg-blue-50 text-blue-700', S: 'bg-amber-50 text-amber-700', A: 'bg-rose-50 text-rose-700', D: 'bg-violet-50 text-violet-700' };
-            const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-            if (!s.status) return '<span class="inline-flex px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-500">Belum diisi perwakilan kelas</span>';
-            return `<span class="inline-flex px-2.5 py-1 rounded-lg text-[11px] font-bold ${warna[s.status] || ''}">${nama[s.status] || esc(s.status)}</span>` +
-                (s.ket ? `<p class="mt-1.5 text-[11px] text-slate-500">${esc(s.ket)}</p>` : '');
-        }
-
-        function renderStudentAttendanceTable() {
-            const roster = getActiveRoster();
-            const keyword = document.getElementById('searchStudentInput').value.trim().toLowerCase();
-
-            const filtered = roster.filter(student =>
-                student.nama.toLowerCase().includes(keyword) ||
-                student.nisn.toLowerCase().includes(keyword)
-            );
-
-            const totalFiltered = filtered.length;
-            const totalPages = Math.max(1, Math.ceil(totalFiltered / studentsPerPage));
-            if (currentStudentPage > totalPages) currentStudentPage = totalPages;
-            if (currentStudentPage < 1) currentStudentPage = 1;
-
-            const startIdx = (currentStudentPage - 1) * studentsPerPage;
-            const visibleStudents = filtered.slice(startIdx, startIdx + studentsPerPage);
-
-            const tbody = document.getElementById('studentAttendanceTableBody');
-            if (visibleStudents.length === 0) {
-                tbody.innerHTML = `
-                    <tr>
-                        <td colspan="2" class="py-10 text-center text-xs text-slate-400">
-                            Tidak ada nama atau NISN siswa yang cocok.
-                        </td>
-                    </tr>
-                `;
-            } else {
-                tbody.innerHTML = visibleStudents.map(student => `
-                    <tr class="hover:bg-slate-50/70 transition">
-                        <td class="py-3.5 px-4">
-                            <p class="font-bold text-slate-800">${student.nama}</p>
-                            <p class="text-[11px] text-slate-400 mt-0.5">${student.nisn}</p>
-                        </td>
-                        <td class="py-3.5 px-4">
-                            ${statusBadge(student)}
-                        </td>
-                    </tr>
-                `).join('');
-            }
-
-            const rangeStart = totalFiltered === 0 ? 0 : startIdx + 1;
-            const rangeEnd = startIdx + visibleStudents.length;
-
-            document.getElementById('totalStudentsCountLabel').textContent = `${roster.length} siswa`;
-            document.getElementById('studentRangeLabel').innerHTML = `${rangeStart}&ndash;${rangeEnd} dari ${totalFiltered} siswa`;
-            document.getElementById('studentPageIndicator').textContent = `${currentStudentPage} / ${totalPages}`;
-
-            document.getElementById('btnPrevStudentPage').disabled = currentStudentPage <= 1;
-            document.getElementById('btnNextStudentPage').disabled = currentStudentPage >= totalPages;
-        }
-
-        function updateAttendanceSummaryCounters() {
-            const roster = getActiveRoster();
-            const counts = { H: 0, I: 0, S: 0, A: 0, D: 0 };
-
-            roster.forEach(s => {
-                if (counts[s.status] !== undefined) {
-                    counts[s.status]++;
-                }
-            });
-
-            document.getElementById('rekapHadirCount').textContent = counts.H;
-            document.getElementById('rekapIzinCount').textContent = counts.I;
-            document.getElementById('rekapSakitCount').textContent = counts.S;
-            document.getElementById('rekapAlpaCount').textContent = counts.A;
-            const dp = document.getElementById('rekapDispenCount'); if (dp) dp.textContent = counts.D;
-
-            return counts;
-        }
-
-        function showAttendanceSavedModal() {
-            const className = document.getElementById('presensiClassSelect').value;
-            const dateText = document.getElementById('presensiDateDisplay').textContent;
-            const slotRaw = document.getElementById('presensiSlotSelect').value.split('·')[0].trim();
-            const counts = updateAttendanceSummaryCounters();
-            const totalStudents = getActiveRoster().length;
-
-            document.getElementById('presensiSavedMessage').textContent =
-                `Rekap kehadiran ${totalStudents} siswa kelas ${className} (${slotRaw} \u00B7 ${dateText}) berhasil disimpan.`;
-
-            document.getElementById('presensiModalSummaryPill').innerHTML = `
-                <span class="text-[#16A34A]">${counts.H} Hadir</span>
-                <span class="text-[#0066FF]">${counts.I} Izin</span>
-                <span class="text-[#B45309]">${counts.S} Sakit</span>
-                <span class="text-[#EF4444]">${counts.A} Alpa</span>
-            `;
-
-            const modal = document.getElementById('presensiSavedModal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-        }
-
-        function showPresensiToast(message) {
-            const toast = document.getElementById('presensiToast');
-            document.getElementById('presensiToastText').textContent = message;
-            toast.classList.remove('hidden');
-            toast.classList.add('flex');
-
-            if (presensiToastTimer) clearTimeout(presensiToastTimer);
-            presensiToastTimer = setTimeout(() => {
-                toast.classList.add('hidden');
-                toast.classList.remove('flex');
-            }, 2800);
-        }
-
-        function closeModal(id) {
-            const modal = document.getElementById(id);
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
-
-        function handleBackdropClick(event, id) {
-            if (event.target.id === id) {
-                closeModal(id);
-            }
-        }
-
-        document.addEventListener('keydown', function (event) {
-            if (event.key === 'Escape') {
-                closeModal('presensiSavedModal');
-            }
+    @if ($tampilModal)
+        const tutup = () => window.location.href = @json($urlTutup);
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') tutup(); });
+        document.getElementById('modalPresensi').addEventListener('click', e => {
+            if (e.target.id === 'modalPresensi') tutup();
         });
-
-        document.addEventListener('DOMContentLoaded', function () {
-            updatePresensiSubtitle();
-            renderStudentAttendanceTable();
-            updateAttendanceSummaryCounters();
+        document.getElementById('formPresensi').addEventListener('submit', () => {
+            document.getElementById('btnSimpan').disabled = true;
         });
-    </script>
+    @endif
+</script>
 @endsection
